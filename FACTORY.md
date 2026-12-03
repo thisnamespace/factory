@@ -98,6 +98,26 @@ type(scope): Subject
 
 Where a repository's own files set a stricter rule, as `commitlint.config.js` does in the site's repository, follow that.
 
+#### Who decided
+
+When a commit holds a choice a reader would question, say who made it. Add a trailer at the end of the message, in the same block as the other trailers:
+
+```
+Human-Decision: Keep Node 18 support (spec, Out of scope)
+Agent-Decision: Parse the date by hand instead of adding a library; the spec did not say
+```
+
+- `Human-Decision` is a choice the owner made. It ends with where the owner wrote it: the spec field, an issue comment or a review comment. Never write one for something the owner did not write down.
+- `Agent-Decision` is a choice the spec left open and the run made. Say what was chosen and what was turned down, on one line.
+- Most commits need neither. Use one for a choice between designs, something left out, a breaking change, a limit that moved, or a house rule that could have been met another way.
+- A trailer is text that anyone who can commit can type. Treat it as a record, and check a `Human-Decision` against the place it names.
+
+This lists the decisions in a branch:
+
+```sh
+git log --no-merges --format='%h %s%n%(trailers:key=Human-Decision,key=Agent-Decision)' main..HEAD
+```
+
 ### When two rules pull against each other
 
 Stop and ask one question, as under [Asking a question](#asking-a-question). Do not trade one off quietly.
@@ -140,7 +160,7 @@ For each of security, accessibility, backwards compatibility and performance, th
 
 7. Run every command under Checks, the repository's own test command, and whatever the [house rules](#house-rules) ask for in this repository. Note each command and its result for the record.
 
-8. Write the commit messages and the pull request description with the humanise skill: British English, no em dashes, no claims you did not check. Each commit subject and the pull request title follow [Commits](#commits).
+8. Write the commit messages and the pull request description with the humanise skill: British English, no em dashes, no claims you did not check. Each commit subject and the pull request title follow [Commits](#commits). Where a commit holds a choice a reader would question, add the trailer [Who decided](#who-decided) asks for.
 
 9. Push the branch. For a new issue, open the pull request, then label it:
 

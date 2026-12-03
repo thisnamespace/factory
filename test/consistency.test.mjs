@@ -97,6 +97,15 @@ test('commits follow Conventional Commits, with one list of types', () => {
   assert.ok(factory.includes('Each commit subject and the pull request title follow [Commits](#commits).'));
 });
 
+test('a commit can say who decided, and a human decision names its source', () => {
+  const section = factory.slice(factory.indexOf('#### Who decided'), factory.indexOf('### When two rules pull against each other'));
+  assert.ok(section.includes('Human-Decision: '));
+  assert.ok(section.includes('Agent-Decision: '));
+  assert.ok(section.includes('Never write one for something the owner did not write down.'));
+  assert.ok(section.includes('Most commits need neither.'));
+  assert.ok(section.includes('%(trailers:key=Human-Decision,key=Agent-Decision)'));
+});
+
 test('no em dashes in prose', () => {
   for (const [name, text] of Object.entries({ factory, readme, spec, prTemplate, scout, ...Object.fromEntries(skills) })) {
     assert.ok(!text.includes('—'), `${name} has an em dash`);
