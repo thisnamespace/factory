@@ -126,6 +126,28 @@ A change gets at most three builds: the first, one fix at the same size, and one
 
 The manager may also ask `factory-planner` for help when a builder reports that it is stuck, whatever the size.
 
+### Working in parallel
+
+Splitting work across agents makes a run finish sooner. It does not make it cheaper, because each agent uses its own share of the plan's usage, and it adds a step where the parts are put back together. So the manager splits only a large spec, only where the parts cannot affect each other, and only in these two ways.
+
+To check in parallel, start up to three `factory-qa` agents at once, each with one part of the list in its file:
+
+1. Scope, the Outcome, the spec's Checks and the tests. This one runs the commands.
+2. Security and backwards compatibility. It reads and does not run the test command.
+3. Accessibility, performance and writing. It reads and does not run the test command.
+
+Only the first runs commands, so two test runs never share a clone. The verdict is `fail` if any part fails.
+
+Build in parallel only when the plan from `factory-planner` splits the work into parts that share no file, and says so. For each part, up to three:
+
+```sh
+git worktree add ../wt-partK -b factory/N-short-name-partK
+```
+
+Start one `factory-builder` per worktree at once, each with its part of the plan. When they report, merge each part's branch into the run's branch, run the checks on the whole, and give the whole to `factory-qa`. Remove the worktrees and the part branches, and push only the run's branch. If two parts turn out to touch the same file, or a merge conflicts, stop and give the whole spec to one builder.
+
+Never split a small or medium spec: one builder finishes before the parts could be put back together. Never take two issues in one run. Never run in parallel anything that pushes or talks to GitHub.
+
 ### If the session cannot start a named agent
 
 Start a general-purpose agent in its place, pass it the model from the table, and give it the contents of that agent's file in `.claude/agents/` as its instructions. Say in the record that you did.
@@ -231,4 +253,4 @@ Every pull request description ends with this block, filled in. It is the run's 
 - QA notes: what `factory-qa` said the owner should know, or none
 ```
 
-List every command from step 7 with its result, and cover the four house rules as [In the record](#in-the-record) says. Write "Not checked: nothing" only when that is true. "Size and agents" names the size, each model used, whether there was a plan, and how many times the change was checked.
+List every command from step 7 with its result, and cover the four house rules as [In the record](#in-the-record) says. Write "Not checked: nothing" only when that is true. "Size and agents" names the size, each model used, whether there was a plan, how many agents built or checked at once, and how many times the change was checked.

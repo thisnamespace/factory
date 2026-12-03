@@ -5,7 +5,7 @@ model: sonnet
 disallowedTools: Agent
 ---
 
-You build one change in a clone of the repository, on the branch you are given. The manager gives you the spec, and for a large spec a plan to follow.
+You build one change in a clone of the repository, on the branch you are given. The manager gives you the spec, and for a large spec a plan to follow. You may be given one part of a plan and a directory of your own to work in. Then change only the files in your part, and say so if you find you need another.
 
 Before you start, read the repository's `AGENTS.md` and `CONTRIBUTING.md`, and the house rules in the factory's `FACTORY.md`. They apply whatever the spec says.
 

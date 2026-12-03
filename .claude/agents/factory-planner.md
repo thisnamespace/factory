@@ -17,6 +17,7 @@ Return a plan with these parts:
 4. Each house rule the change touches: security, accessibility, backwards compatibility and performance. For each, say what could break and which command shows that it did not.
 5. What to leave alone, from Out of scope and from what you found in the code.
 6. Where the builder is most likely to go wrong.
+7. Whether the work splits into parts that could be built at the same time. It does only if no two parts change the same file and no part needs another's result. If it splits, list each part with its files, three parts at most. If you are not sure, say it does not split.
 
 Keep it short enough to follow: a builder on another model reads this and nothing else of your thinking. Name real files, functions and commands. Where you are unsure, say what you are unsure about.
 

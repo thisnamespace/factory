@@ -128,6 +128,10 @@ For example: "Found by the scout: the SonarCloud check on main. Quality gate pas
 gh api repos/OWNER/REPO/issues -f title='Spec: ...' -F body=@spec.md -f 'labels[]=factory:proposed' --jq .number
 ```
 
+## Not in parallel
+
+The scout does its reads one repository after another. They are a few API calls each, and starting an agent per repository would use more than it saves.
+
 ## Limits
 
 - Never add `factory:ready`, open a pull request, push a branch, or change code.

@@ -197,3 +197,16 @@ test('only the manager talks to GitHub, and a failed check cannot loop for ever'
   assert.ok(run.includes('start the `factory-manager` agent'));
   assert.ok(scout.includes('Do not write a `Size:` line'));
 });
+
+test('parallel work is for large specs only, in two ways, with a way back', () => {
+  const section = factory.slice(factory.indexOf('### Working in parallel'), factory.indexOf('### If the session cannot start a named agent'));
+  assert.ok(section.length > 0, 'no Working in parallel section');
+  assert.ok(section.includes('up to three `factory-qa` agents'));
+  assert.ok(section.includes('Only the first runs commands'));
+  assert.ok(section.includes('parts that share no file'));
+  assert.ok(section.includes('git worktree add'));
+  assert.ok(section.includes('stop and give the whole spec to one builder'));
+  assert.ok(section.includes('Never split a small or medium spec'));
+  assert.ok(section.includes('Never take two issues in one run'));
+  assert.ok(agent('factory-planner').text.includes('If you are not sure, say it does not split.'));
+});
