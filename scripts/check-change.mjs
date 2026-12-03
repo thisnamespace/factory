@@ -43,7 +43,7 @@ const PACKAGE_FIELDS = [
 // its body. A match is reported by file and line, never by its text.
 const SECRETS = [
   ['a GitHub token', /gh[pousr]_[A-Za-z0-9]{36}/],
-  ['a GitHub fine-grained token', /github_pat_[A-Za-z0-9_]{40}/],
+  ['a GitHub fine-grained token', /github_pat_\w{40}/],
   ['an Anthropic key', /sk-ant-[A-Za-z0-9_-]{20}/],
   ['an AWS access key', /AKIA[0-9A-Z]{16}/],
   ['a private key', /-----BEGIN [A-Z ]{0,20}PRIVATE KEY-----/],
@@ -52,7 +52,7 @@ const SECRETS = [
   ['a SonarQube token', /sq[apu]_[a-f0-9]{40}/],
 ];
 
-const SUBJECT = new RegExp(`^(${TYPES.join('|')})(\\([a-z0-9][a-z0-9._/-]*\\))?(!)?: (?![a-z])\\S`);
+const SUBJECT = new RegExp(String.raw`^(${TYPES.join('|')})(\([a-z0-9][a-z0-9._/-]*\))?(!)?: (?![a-z])\S`);
 
 export function protectedReason(path) {
   const parts = path.split('/');
@@ -89,31 +89,36 @@ function readFiles(repo, range) {
   return files;
 }
 
+const HUNK = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
+
+// Reads one line that sits between hunks: a file header, a hunk header, or
+// something to skip. It changes `at` to match.
+function readHeader(text, at) {
+  if (text.startsWith('+++ ')) {
+    at.path = text === '+++ /dev/null' ? null : text.slice(6);
+    return;
+  }
+  const hunk = HUNK.exec(text);
+  if (hunk) {
+    at.line = Number(hunk[2]);
+    at.left = Number(hunk[1] ?? 1) + Number(hunk[3] ?? 1);
+  }
+}
+
 // Walks a diff made with -U0 and yields each added line with its file and
 // line number. The hunk header says how many lines follow, so a line of
 // content that happens to look like a header is not taken for one.
 function* addedLines(diff) {
-  let path = null;
-  let line = 0;
-  let left = 0;
+  const at = { path: null, line: 0, left: 0 };
   for (const text of diff.split('\n')) {
-    if (left > 0) {
-      if (text.startsWith('\\')) continue;
-      left -= 1;
+    if (at.left === 0) {
+      readHeader(text, at);
+    } else if (!text.startsWith('\\')) {
+      at.left -= 1;
       if (text.startsWith('+')) {
-        yield { path, line, text: text.slice(1) };
-        line += 1;
+        yield { path: at.path, line: at.line, text: text.slice(1) };
+        at.line += 1;
       }
-      continue;
-    }
-    if (text.startsWith('+++ ')) {
-      path = text === '+++ /dev/null' ? null : text.slice(6);
-      continue;
-    }
-    const hunk = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(text);
-    if (hunk) {
-      line = Number(hunk[2]);
-      left = Number(hunk[1] ?? 1) + Number(hunk[3] ?? 1);
     }
   }
 }
@@ -284,7 +289,8 @@ export function main(argv, write = (text) => process.stdout.write(text)) {
     write(`${JSON.stringify(result, null, 2)}\n`);
   } else {
     for (const failure of result.failures) {
-      write(`FAIL ${failure.code}${failure.path ? ` ${failure.path}` : ''}: ${failure.detail}\n`);
+      const where = failure.path ? ` ${failure.path}` : '';
+      write(`FAIL ${failure.code}${where}: ${failure.detail}\n`);
     }
     const { files, lines, commits } = result.stats;
     write(`check-change: ${result.failures.length} failures (${files} files, ${lines} lines, ${commits} commits)\n`);
