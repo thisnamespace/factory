@@ -11,6 +11,18 @@ Every spec it writes ends up labelled `factory:proposed`. Never add `factory:rea
 
 The repositories, the trust rules and the REST-only rule are the same as in [FACTORY.md](FACTORY.md). Read that first.
 
+## Before you start
+
+Check that `factory:draft` and `factory:proposed` exist in each repository. GitHub returns an empty list for a label that doesn't exist, so a missing label looks like no work. If one is missing, stop and say so; `scripts/labels.sh` creates it.
+
+```sh
+gh api "repos/OWNER/REPO/labels?per_page=100" --jq '[.[].name | select(startswith("factory"))]'
+```
+
+## Dry run
+
+When asked for a dry run, do every read below but write nothing: no issues, comments or labels. Report each spec you would write in full, with its title, its six fields and where it came from.
+
 ## 1. Write up the owner's drafts
 
 A draft is an open issue with `factory:draft`, opened by the owner and labelled by the owner. Check both, as FACTORY.md's Trust section does, with `factory:draft` in place of `factory:ready`. Write up every draft; there is no weekly limit.
@@ -57,15 +69,36 @@ Look in this order, and stop at the limit:
 
 1. Retro Ledger reviews that are due. In each repository with a `.retro/ledger.json`, run `node RETRO_LEDGER/skills/retro-ledger/scripts/ledger.mjs status` from the repository's root, where `RETRO_LEDGER` is a clone of `thisnamespace/retro-ledger`, and look for entries with `due: true`. Propose one Score spec per repository: run `check`, record each verdict and its `why` line in the ledger, and open the pull request. Merging it counts as the owner's agreement to keep or delete each rule.
 2. CI failing on `main`. Read the latest check runs on `main`. Skip jobs GitHub cancelled because no runner picked them up.
-3. SonarQube Cloud findings. The `SonarCloud Code Analysis` check run on `main` reports the quality gate and the count of new issues in its output. Propose work when the gate failed or new issues are open.
-4. Open issues the owner wrote that are not specs yet. Propose a spec that links to the original issue and covers one part of it.
+3. SonarQube Cloud findings. The `SonarCloud Code Analysis` check run on `main` reports the quality gate and the count of new issues, but not what they are, and a Claude cloud session cannot reach sonarcloud.io. When the count is above zero or the gate failed, start the repository's Sonar export workflow, which only reads from SonarQube Cloud, and read the findings from its job log. Each one is printed on a line starting `SONAR_ISSUE`.
+
+   ```sh
+   gh api -X POST repos/OWNER/REPO/actions/workflows/sonar-export.yml/dispatches -f ref=main
+   gh api "repos/OWNER/REPO/actions/workflows/sonar-export.yml/runs?per_page=1" --jq '.workflow_runs[0] | {id, status, conclusion}'
+   gh api repos/OWNER/REPO/actions/runs/RUN/jobs --jq '.jobs[0].id'
+   gh api repos/OWNER/REPO/actions/jobs/JOB/logs | grep SONAR_ISSUE
+   ```
+
+   Propose one spec per repository that names each finding by rule, file and line. Findings that need a decision rather than a fix, such as security ones, go under Out of scope with a sentence on what needs deciding.
+4. Open issues the owner wrote that are not specs yet. Many list more than one change, and some parts may already be done. Before proposing, work out which:
+   - Read the issue's timeline for pull requests and specs that refer to it, and whether they were merged.
+   - Check the code or docs on `main` for each part the issue asks for. A merged pull request that mentions the issue may have done only part of it.
+   - Propose a spec for one part that is still open, and say in its Outcome which parts are already done and where.
+
+   If every part is done, propose nothing and say so in the report, so the owner can close the issue.
+
+   ```sh
+   gh api "repos/OWNER/REPO/issues?state=open&creator=thisnamespace&per_page=100" \
+     --jq '[.[] | select(.pull_request | not) | select([.labels[].name] | any(startswith("factory")) | not) | {number, title}]'
+   gh api repos/OWNER/REPO/issues/N/timeline --paginate \
+     --jq '[.[] | select(.event == "cross-referenced") | .source.issue | {number, title, state, merged: (.pull_request.merged_at != null)}]'
+   ```
 
 ```sh
 gh api "repos/OWNER/REPO/commits/main/check-runs?per_page=50" \
   --jq '[.check_runs[] | {name, conclusion, title: .output.title, summary: .output.summary}]'
 ```
 
-Before proposing anything, search the open issues for the same work, and skip it if it is already there.
+Before proposing anything, search the open issues for the same work, and skip it if it is already there. For work from an existing issue, look for open issues that mention its number, such as `#7`.
 
 Open each proposal with the spec as its body, written as in part 1 but without a `### Draft` section, and `factory:proposed` as its label. The body ends with where the work came from:
 
@@ -82,7 +115,7 @@ gh api repos/OWNER/REPO/issues -f title='Spec: ...' -F body=@spec.md -f 'labels[
 ## Limits
 
 - Never add `factory:ready`, open a pull request, push a branch, or change code.
-- Write only issues, comments and the `factory:draft` and `factory:proposed` labels.
+- Write only issues, comments and the `factory:draft` and `factory:proposed` labels. The one exception is starting the Sonar export workflow, which only reads.
 - Three found proposals a week at most. Drafts from the owner don't count towards it.
 - Work only in the four repositories in FACTORY.md.
 
