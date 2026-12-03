@@ -120,3 +120,16 @@ test('the scout proposes at most three found specs a week', () => {
   assert.ok(scout.includes('at most three new specs in a week'));
   assert.ok(readme.includes('At most three a week'));
 });
+
+test('the scout checks its labels exist and has a dry run that writes nothing', () => {
+  assert.ok(scout.includes('## Before you start'));
+  assert.ok(scout.includes('## Dry run'));
+  assert.ok(scout.includes('write nothing'));
+  const command = skills.find(([n]) => n === 'factory-scout')[1];
+  assert.ok(command.includes('dry-run'));
+});
+
+test('the only workflow the scout may start is the Sonar export', () => {
+  const dispatches = [...scout.matchAll(/actions\/workflows\/([\w.-]+)\/dispatches/g)].map((m) => m[1]);
+  assert.deepEqual(dispatches, ['sonar-export.yml']);
+});
