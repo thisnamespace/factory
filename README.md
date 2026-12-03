@@ -77,11 +77,12 @@ Until the agent has its own account and `main` needs my approval, I run the fact
 
 ## Status
 
-Set up on 3 December 2026. Three runs so far, all on retro-ledger and each in a session I was watching:
+Set up on 3 December 2026. Four runs so far, all on retro-ledger and each in a session I was watching:
 
 - [#15](https://github.com/thisnamespace/retro-ledger/issues/15) to [#16](https://github.com/thisnamespace/retro-ledger/pull/16), a README change.
 - [#18](https://github.com/thisnamespace/retro-ledger/issues/18) to [#19](https://github.com/thisnamespace/retro-ledger/pull/19), a code change with six new tests.
 - [#20](https://github.com/thisnamespace/retro-ledger/issues/20) to [#21](https://github.com/thisnamespace/retro-ledger/pull/21), five SonarQube findings the scout proposed.
+- [#24](https://github.com/thisnamespace/retro-ledger/issues/24) to [#25](https://github.com/thisnamespace/retro-ledger/pull/25), three lines in a template. The first run with the manager, builder and QA agents and the change check. It was cut off once after claiming the issue and started again, which is why a run now leaves a claim and looks for one.
 
 No run has happened on a schedule. That waits on the two changes above.
 

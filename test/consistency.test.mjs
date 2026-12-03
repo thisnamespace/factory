@@ -263,3 +263,17 @@ test('the limits FACTORY.md quotes are the ones the script enforces', async () =
   assert.ok(factory.includes(`is over ${MAX_LINES} changed lines or ${MAX_FILES} files`));
   assert.ok(readme.includes(`is over ${MAX_LINES} changed lines or ${MAX_FILES} files`));
 });
+
+test('a run leaves a claim, and looks for a cut-off run before it picks an issue', () => {
+  const step2 = factory.slice(factory.indexOf('2. Pick the issue.'), factory.indexOf('3. Claim it.'));
+  assert.ok(step2.indexOf('First look for a run that was cut off.') < step2.indexOf('take the oldest eligible `factory:rework` issue'));
+  assert.ok(step2.includes('more than two hours old'));
+  assert.ok(step2.includes('Leave it alone and carry on.'));
+  const step3 = factory.slice(factory.indexOf('3. Claim it.'), factory.indexOf('4. Check the spec.'));
+  assert.ok(step3.includes("-f body='Claimed by a factory run. Session: SESSION'"));
+  assert.ok(step2.includes('startswith("Claimed by a factory run.")'));
+  const takeover = factory.slice(factory.indexOf('## Taking over a run that was cut off'), factory.indexOf('## Asking a question'));
+  assert.ok(takeover.includes('Work that was never checked is not kept.'));
+  assert.ok(takeover.includes('hand it to `factory-qa` as in step 7'));
+  assert.ok(takeover.includes('as [Trust](#trust) says'));
+});
