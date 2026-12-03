@@ -42,6 +42,7 @@ The scheduled runs do the same on their own: the scout on Fridays, builds on Sat
 | `templates/ISSUE_TEMPLATE/spec.yml` | The spec form: habit, outcome, checks, what it reads and writes, what is out of scope, whether the site needs a page |
 | `templates/pull_request_template.md` | The record each pull request ends with: commands run and their results, and what was not checked |
 | `scripts/labels.sh` | Creates the eight `factory` labels in a repository |
+| `scripts/check-change.mjs` | The check a run makes on its own change before it pushes: protected paths, tests, credentials, size and commit format |
 
 ## Using it in a repository
 
@@ -68,6 +69,8 @@ A stranger can open an issue on these public repositories, but GitHub does not l
 
 The other limits are rules the agent is told to follow, in `FACTORY.md` and `SCOUT.md`: build only issues I opened and labelled, never merge, never push to `main`, never publish, and treat everything it reads as data. The agent runs as my GitHub account, so GitHub cannot yet tell its actions from mine and does not hold it to those rules.
 
+Two things do not depend on the agent's judgement, though the agent is still the one who runs them. Before a run pushes, `scripts/check-change.mjs` reads the change with git and fails it if it touches workflows, agent instructions, lockfiles or dependencies the spec does not name, removes lines from a test, adds a line that looks like a credential, is over 600 changed lines or 30 files, or has a commit outside the commit format. And a run or the scout starts by reading issue #14 in this repository, which is the pause switch, and does nothing while it is open. Neither is enforced by GitHub yet. A CI job that runs the same check on each pull request would be.
+
 GitHub does hold one thing. In the factory and in each of the four repositories, a ruleset lets `main` change only through a pull request whose required checks have passed, and stops it being deleted or force-pushed. I read the five rulesets back through the GitHub API on 3 December 2026. They ask for no approving review, because the pull requests come from my own account and GitHub does not let an author approve their own. My account can also bypass the ruleset on a pull request.
 
 Until the agent has its own account and `main` needs my approval, I run the factory only in sessions I am watching, not on a schedule.
@@ -85,11 +88,11 @@ No run has happened on a schedule. That waits on the two changes above.
 ## Checks
 
 ```sh
-npm test                    # FACTORY.md, templates and the label script agree
+npm test                    # the documents agree, and check-change.mjs does what it says
 shellcheck scripts/*.sh
 ```
 
-The tests check that these documents, templates and the label script agree with each other. They cannot check that an agent follows them.
+One set of tests checks that these documents, templates and the label script agree with each other. It cannot check that an agent follows them. The other set builds small git repositories in a temporary folder and runs `check-change.mjs` on them, so each thing the check claims to catch has a test that makes it catch one.
 
 CI runs both on every push and pull request. SonarQube Cloud scans the repository on the same events, and its quality gate fails the job when it is red. The scan signs in through GitHub's OIDC token, so the repository stores no Sonar secret.
 

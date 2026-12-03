@@ -11,6 +11,6 @@ Read `FACTORY.md` at the root of the `thisnamespace/factory` repository and foll
 The manager of a run works on Fable. If this session is on Fable, you are the manager. If it is on another model, start the `factory-manager` agent with the same argument and pass on its report.
 
 - No argument: start at step 1 and pick the issue as step 2 says. Only issues labelled `factory:ready` or `factory:rework` count. Never take a `factory:draft` or `factory:proposed` issue unless the owner has also added `factory:ready`: adding it is how the owner approves a proposal, and GitHub keeps the old label until the run removes it.
-- An argument such as `thisnamespace/retro-ledger#15`: this is a hand run. Take that issue even without `factory:ready`, as long as the owner opened it, and say in the record that the run was started by hand. Still check step 1's limit of two open factory pull requests.
+- An argument such as `thisnamespace/retro-ledger#15`: this is a hand run. Take that issue even without `factory:ready`, as long as the owner opened it, and say in the record that the run was started by hand. Still do all of step 1: the pause switch and the limit of two open factory pull requests.
 
 End with a short report: the issue, the pull request, the commands run with their results, and anything left under "Not checked".

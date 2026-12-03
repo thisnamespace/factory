@@ -236,3 +236,30 @@ test('the builder writes commits to the Commits rule and QA reads them', () => {
   assert.ok(agent('factory-builder').text.includes('list each `Agent-Decision` in your report'));
   assert.ok(agent('factory-qa').text.includes('Check each `Human-Decision` trailer against the place it names.'));
 });
+
+test('a run and the scout both start by asking whether the factory is paused', () => {
+  const query = 'gh api repos/thisnamespace/factory/issues/14 --jq .state';
+  const step1 = factory.slice(factory.indexOf('1. Stop if the factory is paused.'), factory.indexOf('2. Pick the issue.'));
+  assert.ok(step1.includes(query));
+  assert.ok(step1.includes('A hand run stops too.'));
+  assert.ok(step1.includes('If it prints anything but `closed`, or the command fails, end the run'));
+  const start = scout.slice(scout.indexOf('## Before you start'), scout.indexOf('## Dry run'));
+  assert.ok(start.includes(query));
+  assert.ok(start.includes('A dry run stops too.'));
+  assert.ok(factory.includes('- Do nothing while the factory is paused.'));
+});
+
+test('a run checks its change with the script before it pushes, and may not weaken it', () => {
+  const step9 = factory.slice(factory.indexOf('9. Check the change, then push.'), factory.indexOf('10. Wait for CI'));
+  assert.ok(step9.includes('scripts/check-change.mjs --base main --spec ../spec.md'));
+  assert.ok(step9.indexOf('check-change.mjs') < step9.indexOf('Then push the branch.'));
+  assert.ok(step9.includes('If it prints a failure, do not push.'));
+  assert.ok(factory.includes('Never push a change that fails `scripts/check-change.mjs`.'));
+  assert.ok(agent('factory-manager').text.includes('do not pass `--allow` for a path the spec does not name'));
+});
+
+test('the limits FACTORY.md quotes are the ones the script enforces', async () => {
+  const { MAX_LINES, MAX_FILES } = await import('../scripts/check-change.mjs');
+  assert.ok(factory.includes(`is over ${MAX_LINES} changed lines or ${MAX_FILES} files`));
+  assert.ok(readme.includes(`is over ${MAX_LINES} changed lines or ${MAX_FILES} files`));
+});
