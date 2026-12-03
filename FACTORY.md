@@ -29,6 +29,8 @@ gh api repos/OWNER/REPO/issues/N/timeline --paginate \
 
 Use `factory:rework` in the second command for a rework issue. Skip any issue where either answer is not `thisnamespace`.
 
+A run started by the owner in a conversation may take the issue the owner names there, without the label, as long as the owner opened it. Step 3 then only adds `factory:in-progress`, and the record says the run was started by hand.
+
 ## Labels
 
 | Label | Set by | Meaning |
@@ -69,7 +71,7 @@ Use `factory:rework` in the second command for a rework issue. Skip any issue wh
 
 5. Get the code. Clone the repository with its full history, because some checks count commits. Read its `AGENTS.md` or `CLAUDE.md` and follow it.
 
-   - New issue: create the branch `factory/N-short-name` from `main`, where `short-name` is two to four words from the title.
+   - New issue: create the branch `factory/N-short-name` from `main`, where `short-name` is two to four words from the title. If the title is only `Spec:`, take them from the Outcome.
    - Rework: check out the branch of the open pull request that names the issue.
 
 6. Make the change, with tests for any code. Stay inside what the Outcome asks for and leave alone everything under Out of scope.
@@ -95,7 +97,9 @@ Use `factory:rework` in the second command for a rework issue. Skip any issue wh
       --jq '[.check_runs[] | {name, status, conclusion}]'
     ```
 
-    If a check fails, read its log, fix the cause, push, and wait again. Stop after three fixes.
+    Check once a minute. If a check fails, read its log, fix the cause, push, and wait again. Stop after three fixes.
+
+    A job that GitHub cancels with "The job was not acquired by Runner of type hosted" never ran, so there is nothing in the change to fix. macOS jobs often end this way. Hand over once every other check has passed, and list the job under "Not checked" in the record. Do the same for a job still queued after 30 minutes.
 
 11. Hand it over. If CI passes, swap `factory:in-progress` for `factory:review`. If it still fails after three fixes, swap it for `factory:blocked` and comment on the issue with the failing job's name and what you tried.
 
