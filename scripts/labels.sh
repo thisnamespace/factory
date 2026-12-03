@@ -12,6 +12,8 @@ fi
 
 # name|colour|description
 labels=(
+  "factory:draft|c5def5|An idea from the owner, for the scout to write up as a spec"
+  "factory:proposed|bfd4f2|A spec written by an agent, waiting for the owner to add factory:ready"
   "factory:ready|0e8a16|The spec is complete and can be built"
   "factory:in-progress|fbca04|A run has taken it and a branch exists"
   "factory:review|1d76db|A pull request is open and CI has finished"

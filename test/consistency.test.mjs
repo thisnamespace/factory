@@ -12,18 +12,20 @@ const readme = read('README.md');
 const spec = read('templates/ISSUE_TEMPLATE/spec.yml');
 const prTemplate = read('templates/pull_request_template.md');
 const labelsScript = read('scripts/labels.sh');
+const scout = read('SCOUT.md');
+const skills = ['factory-run', 'factory-spec', 'factory-scout'].map((name) => [name, read(`.claude/skills/${name}/SKILL.md`)]);
 
 // Labels the script creates: lines of the form "name|colour|description".
 const scriptLabels = [...labelsScript.matchAll(/^\s*"([^"|]+)\|([0-9a-f]{6})\|[^"]+"$/gm)].map((m) => m[1]);
 const mentioned = (text) => new Set([...text.matchAll(/`(factory(?::[a-z-]+)?)`/g)].map((m) => m[1]));
 
-test('the script creates six labels, each once', () => {
-  assert.equal(scriptLabels.length, 6);
-  assert.equal(new Set(scriptLabels).size, 6);
+test('the script creates eight labels, each once', () => {
+  assert.equal(scriptLabels.length, 8);
+  assert.equal(new Set(scriptLabels).size, 8);
 });
 
-test('every label in FACTORY.md and the README is one the script creates', () => {
-  for (const label of [...mentioned(factory), ...mentioned(readme)]) {
+test('every label in the docs and commands is one the script creates', () => {
+  for (const label of [...mentioned(factory), ...mentioned(readme), ...mentioned(scout), ...skills.flatMap(([, text]) => [...mentioned(text)])]) {
     assert.ok(scriptLabels.includes(label), `${label} is not created by scripts/labels.sh`);
   }
 });
@@ -86,7 +88,35 @@ test('FACTORY.md keeps its limits', () => {
 });
 
 test('no em dashes in prose', () => {
-  for (const [name, text] of Object.entries({ factory, readme, spec, prTemplate })) {
+  for (const [name, text] of Object.entries({ factory, readme, spec, prTemplate, scout, ...Object.fromEntries(skills) })) {
     assert.ok(!text.includes('—'), `${name} has an em dash`);
   }
+});
+
+test('the scout and the commands never add factory:ready', () => {
+  assert.ok(scout.includes('Never add `factory:ready`'), 'SCOUT.md must say it never adds factory:ready');
+  for (const [name, text] of [['SCOUT.md', scout], ...skills]) {
+    assert.doesNotMatch(text, /labels\[\]=factory:ready/, `${name} has a command that adds factory:ready`);
+  }
+});
+
+test('a build run never takes a draft or proposed spec', () => {
+  assert.match(factory, /`factory:proposed` \| Scout \| .*A run never takes it/);
+  const run = skills.find(([name]) => name === 'factory-run')[1];
+  assert.ok(run.includes('Never take a `factory:draft` or `factory:proposed` issue'));
+});
+
+test('each command names its skill and points at the procedure it follows', () => {
+  for (const [name, text] of skills) {
+    assert.match(text, new RegExp(`^name: ${name}$`, 'm'));
+    assert.match(text, /^description: .+/m);
+  }
+  assert.ok(skills.find(([n]) => n === 'factory-run')[1].includes('FACTORY.md'));
+  assert.ok(skills.find(([n]) => n === 'factory-scout')[1].includes('SCOUT.md'));
+  assert.ok(skills.find(([n]) => n === 'factory-spec')[1].includes('SCOUT.md'));
+});
+
+test('the scout proposes at most three found specs a week', () => {
+  assert.ok(scout.includes('at most three new specs in a week'));
+  assert.ok(readme.includes('At most three a week'));
 });
