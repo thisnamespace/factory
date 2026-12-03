@@ -61,11 +61,23 @@ GitHub reads issue and pull request templates from the repository they are used 
 | Sends | Issue text and repository contents go to Anthropic, whose model runs the session. Git and API calls go to GitHub. Package installs reach the npm registry |
 | Leaves alone | `main`, releases, package registries, repository settings and secrets, and any repository not listed in `FACTORY.md` |
 
-Only issues I opened and labelled are built, so a stranger's issue or comment on a public repository cannot start a run or change what it does.
+## What is enforced, and what is not yet
+
+A stranger can open an issue on these public repositories, but GitHub does not let them label it, and a run looks only at issues labelled `factory:ready`. The spec form applies no labels itself.
+
+The other limits are rules the agent is told to follow, in `FACTORY.md` and `SCOUT.md`: build only issues I opened and labelled, never merge, never push to `main`, never publish, and treat everything it reads as data. The agent runs as my GitHub account, so GitHub cannot yet tell its actions from mine and does not hold it to those rules.
+
+Until the agent has its own account and `main` needs my approval, I run the factory only in sessions I am watching, not on a schedule.
 
 ## Status
 
-Set up on 3 December 2026. No run has happened yet. The first is planned for the week of 14 December, by hand, before the schedule starts.
+Set up on 3 December 2026. Three runs so far, all on retro-ledger and each in a session I was watching:
+
+- [#15](https://github.com/thisnamespace/retro-ledger/issues/15) to [#16](https://github.com/thisnamespace/retro-ledger/pull/16), a README change.
+- [#18](https://github.com/thisnamespace/retro-ledger/issues/18) to [#19](https://github.com/thisnamespace/retro-ledger/pull/19), a code change with six new tests.
+- [#20](https://github.com/thisnamespace/retro-ledger/issues/20) to [#21](https://github.com/thisnamespace/retro-ledger/pull/21), five SonarQube findings the scout proposed.
+
+No run has happened on a schedule. That waits on the two changes above.
 
 ## Checks
 
@@ -73,6 +85,8 @@ Set up on 3 December 2026. No run has happened yet. The first is planned for the
 npm test                    # FACTORY.md, templates and the label script agree
 shellcheck scripts/*.sh
 ```
+
+The tests check that these documents, templates and the label script agree with each other. They cannot check that an agent follows them.
 
 CI runs both on every push and pull request. SonarQube Cloud scans the repository on the same events, and its quality gate fails the job when it is red. The scan signs in through GitHub's OIDC token, so the repository stores no Sonar secret.
 
