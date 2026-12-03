@@ -220,3 +220,8 @@ test('parallel work is for large specs only, in two ways, with a way back', () =
   assert.ok(section.includes('Never take two issues in one run'));
   assert.ok(agent('factory-planner').text.includes('If you are not sure, say it does not split.'));
 });
+
+test('the builder writes commits to the Commits rule and QA reads them', () => {
+  assert.ok(agent('factory-builder').text.includes('Each subject follows the Commits rule in `FACTORY.md`'));
+  assert.ok(agent('factory-qa').text.includes('git log --no-merges --format=%s main..HEAD'));
+});

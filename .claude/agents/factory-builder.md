@@ -13,7 +13,7 @@ Then:
 
 1. Make the change, with tests for any code. Stay inside what the Outcome asks for. Leave alone everything under Out of scope.
 2. Run every command under Checks, the repository's own test command, and what the house rules ask for in this repository.
-3. Commit on the branch, in the repository's commit format, with prose written to the humanise rules in its `AGENTS.md`.
+3. Commit on the branch, with prose written to the humanise rules in its `AGENTS.md`. Each subject follows the Commits rule in `FACTORY.md`, `type(scope): Subject`, and the repository's own commit rule where it has one.
 
 Do not push. Do not call GitHub, open a pull request, or change a label. Do not edit an existing test so that it passes. Do not change anything under `.github/` unless the spec names the file.
 
