@@ -68,8 +68,8 @@ This counts by the line every proposal ends with, not by label, so a proposal th
 Look in this order, and stop at the limit:
 
 1. Retro Ledger reviews that are due. In each repository with a `.retro/ledger.json`, run `node RETRO_LEDGER/skills/retro-ledger/scripts/ledger.mjs status` from the repository's root, where `RETRO_LEDGER` is a clone of `thisnamespace/retro-ledger`, and look for entries with `due: true`. Propose one Score spec per repository: run `check`, record each verdict and its `why` line in the ledger, and open the pull request. Merging it counts as the owner's agreement to keep or delete each rule.
-2. CI failing on `main`. Read the latest check runs on `main`. Skip jobs GitHub cancelled because no runner picked them up.
-3. SonarQube Cloud findings. The `SonarCloud Code Analysis` check run on `main` reports the quality gate and the count of new issues, but not what they are, and a Claude cloud session cannot reach sonarcloud.io. When the count is above zero or the gate failed, start the repository's Sonar export workflow, which only reads from SonarQube Cloud, and read the findings from its job log. Each one is printed on a line starting `SONAR_ISSUE`.
+2. CI failing on `main`. Read the latest check runs on `main`. Only a `completed` job with the conclusion `failure` counts. Skip jobs still `queued` or `in_progress`, and jobs GitHub cancelled because no runner picked them up.
+3. SonarQube Cloud findings. The `SonarCloud Code Analysis` check run on `main` reports the quality gate and the count of new issues, but not what they are, and a Claude cloud session cannot reach sonarcloud.io. When the count is above zero or the gate failed, start the repository's Sonar export workflow, which only reads from SonarQube Cloud, and read the findings from its job log. Each one is printed as `SONAR_ISSUE` followed by a JSON object. The log also shows the workflow's own script, which mentions `SONAR_ISSUE` too, so match the JSON, not the word.
 
    Note the latest run's id before starting a new one, and wait until a run with a different id has completed. Otherwise you may read the previous run's findings.
 
@@ -78,7 +78,7 @@ Look in this order, and stop at the limit:
    gh api -X POST repos/OWNER/REPO/actions/workflows/sonar-export.yml/dispatches -f ref=main
    gh api "repos/OWNER/REPO/actions/workflows/sonar-export.yml/runs?per_page=1" --jq '.workflow_runs[0] | {id, status, conclusion}'
    gh api repos/OWNER/REPO/actions/runs/RUN/jobs --jq '.jobs[0].id'
-   gh api repos/OWNER/REPO/actions/jobs/JOB/logs | grep SONAR_ISSUE
+   gh api repos/OWNER/REPO/actions/jobs/JOB/logs | grep -o 'SONAR_ISSUE {.*' | sed 's/^SONAR_ISSUE //'
    ```
 
    Propose one spec per repository. Name each finding by rule, file and the function it is in, with the line as of the run: line numbers move as soon as anything above them changes. Findings that need a decision rather than a fix, such as security ones, go under Out of scope with a sentence on what needs deciding.
@@ -100,7 +100,7 @@ Look in this order, and stop at the limit:
 
 ```sh
 gh api "repos/OWNER/REPO/commits/main/check-runs?per_page=50" \
-  --jq '[.check_runs[] | {name, conclusion, title: .output.title, summary: .output.summary}]'
+  --jq '[.check_runs[] | {name, status, conclusion, title: .output.title, summary: .output.summary}]'
 ```
 
 Before proposing anything, search the open issues for the same work, and skip it if it is already there. For work from an existing issue, look for open issues that mention its number, such as `#7`.
