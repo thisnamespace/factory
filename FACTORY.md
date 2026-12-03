@@ -207,7 +207,27 @@ Start a general-purpose agent in its place, pass it the model from the table, an
      --jq '[.[] | select(.pull_request)] | length'
    ```
 
-2. Pick the issue. Take the oldest eligible `factory:rework` issue across the four repositories. If there is none, take the oldest eligible `factory:ready` issue. If there is neither, end the run and say so.
+2. Pick the issue. First look for a run that was cut off. That is an open issue labelled `factory:in-progress` with no open pull request from a branch that starts `factory/N-`, where N is the issue's number:
+
+   ```sh
+   gh api 'repos/OWNER/REPO/issues?state=open&labels=factory:in-progress&per_page=100' \
+     --jq '[.[] | select(.pull_request | not) | {number, title}]'
+   gh api 'repos/OWNER/REPO/pulls?state=open&per_page=100' --jq '[.[] | .head.ref]'
+   ```
+
+   For each one, read its claim: the comment step 3 left, and when the label was added.
+
+   ```sh
+   gh api repos/OWNER/REPO/issues/N/comments \
+     --jq '[.[] | select(.user.login == "thisnamespace" and (.body | startswith("Claimed by a factory run."))) | {created_at, body}] | last'
+   gh api repos/OWNER/REPO/issues/N/timeline --paginate \
+     --jq '[.[] | select(.event == "labeled" and .label.name == "factory:in-progress") | .created_at] | last'
+   ```
+
+   - If the claim names this session, or the label is more than two hours old, the run that made it is gone. Take the issue over, as [Taking over a run that was cut off](#taking-over-a-run-that-was-cut-off) says. It is this run's one issue.
+   - Otherwise another run may still be building it. Leave it alone and carry on.
+
+   If nothing was cut off, take the oldest eligible `factory:rework` issue across the four repositories. If there is none, take the oldest eligible `factory:ready` issue. If there is neither, end the run and say so.
 
    ```sh
    gh api 'repos/OWNER/REPO/issues?state=open&labels=factory:ready&sort=created&direction=asc&per_page=100' \
@@ -219,6 +239,12 @@ Start a general-purpose agent in its place, pass it the model from the table, an
    ```sh
    gh api -X DELETE repos/OWNER/REPO/issues/N/labels/factory:ready
    gh api repos/OWNER/REPO/issues/N/labels -f 'labels[]=factory:in-progress'
+   ```
+
+   Then leave a claim, so a later run can tell whose work this is. SESSION is the link on the `Claude-Session` line this session puts in its commits, or `unknown` if it has none:
+
+   ```sh
+   gh api repos/OWNER/REPO/issues/N/comments -f body='Claimed by a factory run. Session: SESSION'
    ```
 
 4. Check the spec. It needs every field in the spec template: Habit, Outcome, Checks, Reads writes and sends, Out of scope, and Site page. If one is missing, or two fields contradict each other, go to [Asking a question](#asking-a-question).
@@ -280,6 +306,23 @@ gh api repos/OWNER/REPO/pulls/PR/comments --jq '[.[] | select(.user.login == "th
 Hand the changes to a builder and then to `factory-qa` on the same branch, at the size the first build ended on. Then run steps 8 to 11 again, and update the round number in the record.
 
 Two rounds of rework are allowed. Count how many times `factory:rework` has been added to the issue. If this is the third, do not change the code: swap the label for `factory:blocked` and comment that the spec needs another look.
+
+## Taking over a run that was cut off
+
+A session can stop part of the way through a run and start again with no memory of what it did. The labels and the claim on GitHub are then the only record, and the clone may hold work nobody checked.
+
+1. Check the issue as [Trust](#trust) says: the owner opened it, and the owner added `factory:ready` or `factory:rework` at some point in its timeline.
+2. Comment on the issue that the run was taken over, with this session's link, in the same form as a claim: `Claimed by a factory run. Session: SESSION. Taken over from a run that was cut off.`
+3. Look for the earlier run's branch on GitHub:
+
+   ```sh
+   gh api 'repos/OWNER/REPO/branches?per_page=100' --jq '[.[].name | select(startswith("factory/N-"))]'
+   ```
+
+   - No branch there: nothing was pushed. In the clone, throw away any uncommitted change and any local branch for this issue, and start again from step 4 with a new branch from `main`. Work that was never checked is not kept.
+   - A branch there: the earlier run got as far as pushing. Check that branch out, hand it to `factory-qa` as in step 7, and go on from step 8. Open the pull request in step 9 if there is none.
+
+4. Say in the record that the run took over a claim, and when the claim was made.
 
 ## Asking a question
 
