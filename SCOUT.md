@@ -11,6 +11,15 @@ Every spec it writes ends up labelled `factory:proposed`. Never add `factory:rea
 
 The repositories, the trust rules and the REST-only rule are the same as in [FACTORY.md](FACTORY.md). Read that first.
 
+## House rules
+
+The [house rules](FACTORY.md#house-rules) in FACTORY.md apply to every spec the scout writes, and to the scout's own writing:
+
+- Where a change touches security, accessibility, backwards compatibility or performance, put the command that checks it under Checks, and what it must not break under Out of scope.
+- Do not propose work that breaks one of them unless the owner's draft asks for it in so many words. Then say so in the Outcome.
+- Write specs, comments and reports with the humanise skill: British English, no em dashes, no claim you did not check.
+- Keep employer details, team sizes and client names out of every issue and comment. These repositories are public.
+
 ## Before you start
 
 Check that `factory:draft` and `factory:proposed` exist in each repository. GitHub returns an empty list for a label that doesn't exist, so a missing label looks like no work. If one is missing, stop and say so; `scripts/labels.sh` creates it.
@@ -34,7 +43,7 @@ gh api 'repos/OWNER/REPO/issues?state=open&labels=factory:draft&sort=created&dir
 
 For each draft:
 
-1. Read the idea and the repository: its README, `AGENTS.md`, and the files the idea touches. The spec has to name real files and real commands.
+1. Read the idea and the repository: its README, `AGENTS.md`, `CONTRIBUTING.md` if it has one, and the files the idea touches. The spec has to name real files and real commands.
 2. Write the six fields in the spec form's format, under these headings: `### Habit`, `### Outcome`, `### Checks`, `### Reads, writes and sends`, `### Out of scope`, `### Site page`. Keep the owner's words: start the body with them as a quote, under `### Draft`.
    - Habit: the leadership habit the change shows, in one sentence.
    - Outcome: what exists when the work is done, specific enough to check.

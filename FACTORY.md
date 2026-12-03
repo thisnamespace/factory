@@ -46,6 +46,48 @@ A run started by the owner in a conversation may take the issue the owner names 
 
 `scripts/labels.sh` creates them in a repository.
 
+## House rules
+
+These apply to every change, whatever the spec asks for. Each repository's `AGENTS.md` says what they mean there and which commands check them. Where it doesn't, work it out from the README and CI, and say in the record what you used.
+
+### Security
+
+- Add no network call, no new dependency and no new program to run unless the spec names it.
+- Never weaken or delete a test that guards privacy or security, such as retro-ledger's `test/privacy.test.mjs`. If the change cannot pass it, stop and ask.
+- Put no secret, token or personal detail in code, logs, issues or pull requests.
+- Keep workflow actions pinned to a commit and permissions read-only unless a job needs more. Install with `--ignore-scripts` where the repository does.
+- Run the repository's audit command if it has one.
+
+### Accessibility
+
+- Anything a person sees or operates must work with a keyboard and a screen reader, and must not rely on colour alone.
+- Where the repository has automated accessibility tests, a new page or a new interactive state is added to them, and they must pass.
+- Where it has none, say in the record what you checked by reading the code.
+
+### Backwards compatibility
+
+- Do not break what people already use: a published API and its types, a command's flags and output, a file format, a setting's name, a supported runtime version, a page's address.
+- A breaking change needs the spec to say so in its Outcome. Without that, stop and ask.
+- Do not edit an existing test so that it passes. A test that fails after your change is telling you something broke.
+
+### Performance
+
+- Make nothing slower or heavier unless the spec asks for it. Add no runtime dependency unless the spec names it.
+- Where the repository has a number for it, such as the size of the built script, report it before and after in the record.
+
+### Writing and privacy
+
+- Prose for people goes through the humanise skill: British English, no em dashes, no claim you did not check.
+- Keep employer details, team sizes and client names out of code, docs, commits, issues and pull requests. These repositories are public.
+
+### When two rules pull against each other
+
+Stop and ask one question, as under [Asking a question](#asking-a-question). Do not trade one off quietly.
+
+### In the record
+
+For each of security, accessibility, backwards compatibility and performance, the record has one of two things: a command with its result under "Commands run", or a line under "Not checked" saying why it does not apply or could not be checked.
+
 ## Steps
 
 1. Stop if two pull requests labelled `factory` are already open across the four repositories. For each one:
@@ -71,14 +113,14 @@ A run started by the owner in a conversation may take the issue the owner names 
 
 4. Check the spec. It needs every field in the spec template: Habit, Outcome, Checks, Reads writes and sends, Out of scope, and Site page. If one is missing, or two fields contradict each other, go to [Asking a question](#asking-a-question).
 
-5. Get the code. Clone the repository with its full history, because some checks count commits. Read its `AGENTS.md` or `CLAUDE.md` and follow it.
+5. Get the code. Clone the repository with its full history, because some checks count commits. Read its `AGENTS.md` or `CLAUDE.md`, and its `CONTRIBUTING.md` if it has one, and follow them. That includes the repository's commit format.
 
    - New issue: create the branch `factory/N-short-name` from `main`, where `short-name` is two to four words from the title. If the title is only `Spec:`, take them from the Outcome.
    - Rework: check out the branch of the open pull request that names the issue.
 
 6. Make the change, with tests for any code. Stay inside what the Outcome asks for and leave alone everything under Out of scope.
 
-7. Run every command under Checks, and the repository's own test command. Note each command and its result for the record.
+7. Run every command under Checks, the repository's own test command, and whatever the [house rules](#house-rules) ask for in this repository. Note each command and its result for the record.
 
 8. Write the commit messages and the pull request description with the humanise skill: British English, no em dashes, no claims you did not check.
 
@@ -90,7 +132,7 @@ A run started by the owner in a conversation may take the issue the owner names 
    gh api repos/OWNER/REPO/issues/PR/labels -f 'labels[]=factory'
    ```
 
-   The description starts with `Closes #N` and ends with the [record](#the-record).
+   The description starts with `Closes #N` and ends with the [record](#the-record). If the spec's Site page field says yes, say in the description that the site needs a page for this change and that this pull request does not add it. The owner decides when to write that spec.
 
 10. Wait for CI on the last commit you pushed:
 
@@ -144,4 +186,4 @@ Every pull request description ends with this block, filled in. It is the run's 
 - Not checked: what you did not run, and why
 ```
 
-List every command from step 7 with its result. Write "Not checked: nothing" only when that is true.
+List every command from step 7 with its result, and cover the four house rules as [In the record](#in-the-record) says. Write "Not checked: nothing" only when that is true.

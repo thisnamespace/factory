@@ -134,3 +134,21 @@ test('the only workflow the scout may start is the Sonar export', () => {
   const dispatches = [...scout.matchAll(/actions\/workflows\/([\w.-]+)\/dispatches/g)].map((m) => m[1]);
   assert.deepEqual(dispatches, ['sonar-export.yml']);
 });
+
+test('the house rules cover security, accessibility, backwards compatibility and performance', () => {
+  const section = factory.slice(factory.indexOf('## House rules'), factory.indexOf('## Steps'));
+  assert.ok(section.length > 0, 'FACTORY.md has no House rules section before Steps');
+  for (const heading of ['### Security', '### Accessibility', '### Backwards compatibility', '### Performance', '### Writing and privacy', '### In the record']) {
+    assert.ok(section.includes(heading), `missing: ${heading}`);
+  }
+  assert.ok(section.includes('employer details, team sizes and client names'));
+  assert.ok(section.includes('Do not edit an existing test so that it passes'));
+});
+
+test('a build run and the scout are both pointed at the house rules', () => {
+  assert.match(factory, /^7\. .*\[house rules\]\(#house-rules\)/m);
+  assert.ok(factory.includes('cover the four house rules'));
+  assert.ok(scout.includes('(FACTORY.md#house-rules)'));
+  assert.ok(scout.includes('humanise skill'));
+  assert.ok(scout.includes('employer details, team sizes and client names'));
+});
