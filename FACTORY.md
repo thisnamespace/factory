@@ -80,6 +80,24 @@ These apply to every change, whatever the spec asks for. Each repository's `AGEN
 - Prose for people goes through the humanise skill: British English, no em dashes, no claim you did not check.
 - Keep employer details, team sizes and client names out of code, docs, commits, issues and pull requests. These repositories are public.
 
+### Commits
+
+Each commit subject follows [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), the format Commitizen writes, so a changelog can be built from the history:
+
+```
+type(scope): Subject
+```
+
+- The type is one of `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`.
+- The scope is optional. It names the part of the repository the commit touches, in lower case.
+- The subject starts with a capital letter, says what the commit does ("Add", not "Added") and has no full stop. Keep the whole line to 100 characters.
+- Anything a user of the package or a visitor to the site would notice is `feat` or `fix`. Those are the lines a changelog shows, so do not file a change in behaviour under `chore`.
+- A commit has one type. Split one that needs two.
+- A breaking change has `!` before the colon and a footer that starts `BREAKING CHANGE:` and says what breaks. The rule under [Backwards compatibility](#backwards-compatibility) still decides whether it may be made at all.
+- The pull request title uses the same format. Merge commits that GitHub writes stay as they are.
+
+Where a repository's own files set a stricter rule, as `commitlint.config.js` does in the site's repository, follow that.
+
 ### When two rules pull against each other
 
 Stop and ask one question, as under [Asking a question](#asking-a-question). Do not trade one off quietly.
@@ -122,7 +140,7 @@ For each of security, accessibility, backwards compatibility and performance, th
 
 7. Run every command under Checks, the repository's own test command, and whatever the [house rules](#house-rules) ask for in this repository. Note each command and its result for the record.
 
-8. Write the commit messages and the pull request description with the humanise skill: British English, no em dashes, no claims you did not check.
+8. Write the commit messages and the pull request description with the humanise skill: British English, no em dashes, no claims you did not check. Each commit subject and the pull request title follow [Commits](#commits).
 
 9. Push the branch. For a new issue, open the pull request, then label it:
 
