@@ -22,6 +22,12 @@ The [house rules](FACTORY.md#house-rules) in FACTORY.md apply to every spec the 
 
 ## Before you start
 
+Stop if the factory is paused, as step 1 of `FACTORY.md` says. If this prints anything but `closed`, or the command fails, write nothing and say that the factory is paused. A dry run stops too.
+
+```sh
+gh api repos/thisnamespace/factory/issues/14 --jq .state
+```
+
 Check that `factory:draft` and `factory:proposed` exist in each repository. GitHub returns an empty list for a label that doesn't exist, so a missing label looks like no work. If one is missing, stop and say so; `scripts/labels.sh` creates it.
 
 ```sh

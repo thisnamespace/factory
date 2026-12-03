@@ -192,7 +192,15 @@ Start a general-purpose agent in its place, pass it the model from the table, an
 
 ## Steps
 
-1. Stop if two pull requests labelled `factory` are already open across the four repositories. For each one:
+1. Stop if the factory is paused. Issue #14 in the factory's own repository is the switch: the owner reopens it to pause every run and the scout, and closes it to start them again. This prints its state:
+
+   ```sh
+   gh api repos/thisnamespace/factory/issues/14 --jq .state
+   ```
+
+   If it prints anything but `closed`, or the command fails, end the run, change nothing, and say that the factory is paused. A hand run stops too. Read the issue itself, as here. GitHub's issue lists can be several seconds behind.
+
+   Stop if two pull requests labelled `factory` are already open across the four repositories. For each one:
 
    ```sh
    gh api 'repos/OWNER/REPO/issues?state=open&labels=factory&per_page=100' \
@@ -226,7 +234,18 @@ Start a general-purpose agent in its place, pass it the model from the table, an
 
 8. Write the commit messages and the pull request description with the humanise skill: British English, no em dashes, no claims you did not check. Each commit subject and the pull request title follow [Commits](#commits). Where a commit holds a choice a reader would question, add the trailer [Who decided](#who-decided) asks for.
 
-9. Push the branch. For a new issue, open the pull request, then label it:
+9. Check the change, then push. Save the issue's text beside the clone, not in it, and run the check from the factory's clone on `main`:
+
+   ```sh
+   gh api repos/OWNER/REPO/issues/N --jq .body > ../spec.md
+   node PATH/TO/factory/scripts/check-change.mjs --base main --spec ../spec.md
+   ```
+
+   It fails a change that touches a protected path (anything under `.github/` or `.claude/`, `AGENTS.md`, `CLAUDE.md`, a lockfile, commit hooks, `.npmrc`, or the dependencies and scripts in `package.json`), removes lines from a test or deletes one, adds a line that looks like a credential, is over 600 changed lines or 30 files, or has a commit that breaks [Commits](#commits). Add `--allow PATH` only for a protected path or a test file that the spec names. The script refuses a path the spec does not mention.
+
+   If it prints a failure, do not push. Hand the failure to the builder as a fix, which counts as one of the three builds. If the spec cannot be met inside these limits, go to [Asking a question](#asking-a-question). Put the command, with its flags, and its last line in the record.
+
+   Then push the branch. For a new issue, open the pull request, then label it:
 
    ```sh
    gh api repos/OWNER/REPO/pulls -f title='TITLE' -f head='factory/N-short-name' \
@@ -269,7 +288,9 @@ When the spec is unclear, ask one question as a comment on the issue, swap the l
 ## Limits
 
 - One issue and at most one pull request per run.
+- Do nothing while the factory is paused.
 - Never merge, push to `main`, create a release or tag, or publish a package.
+- Never push a change that fails `scripts/check-change.mjs`. Do not edit the script, copy it, or change its limits to get a pass.
 - Only the manager pushes, opens a pull request, changes a label or comments. The planner and `factory-qa` change no files.
 - Do not change anything under `.github/` unless the issue names the file.
 - Do not change repository settings, secrets, branch protection or labels other than the `factory` ones.
@@ -287,6 +308,7 @@ Every pull request description ends with this block, filled in. It is the run's 
 - Size and agents: medium. Built on `sonnet`, checked on `sonnet`, passed first time
 - Commands run:
   - `npm test`: 37 of 37 pass
+  - `node check-change.mjs --base main --spec ../spec.md`: 0 failures (3 files, 120 lines, 1 commits)
 - Not checked: what you did not run, and why
 - QA notes: what `factory-qa` said the owner should know, or none
 - Decisions: each `Agent-Decision` in the commits, or none
