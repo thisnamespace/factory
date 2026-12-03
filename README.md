@@ -35,7 +35,7 @@ The scheduled runs do the same on their own: the scout on Fridays, builds on Sat
 
 | Path | What it is |
 | --- | --- |
-| `FACTORY.md` | The steps a build run follows, its limits, and what it trusts |
+| `FACTORY.md` | The steps a build run follows, its limits, what it trusts, and the house rules every change must meet: security, accessibility, backwards compatibility and performance |
 | `SCOUT.md` | The steps the scout follows to write and propose specs |
 | `.claude/skills/` | The three commands |
 | `templates/ISSUE_TEMPLATE/spec.yml` | The spec form: habit, outcome, checks, what it reads and writes, what is out of scope, whether the site needs a page |
