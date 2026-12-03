@@ -35,6 +35,8 @@ A run started by the owner in a conversation may take the issue the owner names 
 
 | Label | Set by | Meaning |
 | --- | --- | --- |
+| `factory:draft` | Owner | An idea for the scout to write up as a spec. See [SCOUT.md](SCOUT.md) |
+| `factory:proposed` | Scout | A spec written by an agent, waiting for the owner. A run never takes it |
 | `factory:ready` | Owner | The spec is complete and can be built |
 | `factory:in-progress` | Run | A run has taken it and a branch exists |
 | `factory:review` | Run | A pull request is open and CI has finished |

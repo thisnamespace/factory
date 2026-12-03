@@ -1,0 +1,91 @@
+# Scout run
+
+The scout writes specs. It never builds anything. It runs on Fridays so the owner can read its specs and add `factory:ready` before Saturday's build run. The owner can also start it at any time with `/factory-scout`.
+
+It does two jobs, in this order:
+
+1. Write up the owner's drafts as full specs.
+2. Find up to three pieces of work a week and propose them as specs.
+
+Every spec it writes ends up labelled `factory:proposed`. Never add `factory:ready`: that label is how the owner says yes, and a scout that set it would be approving its own work.
+
+The repositories, the trust rules and the REST-only rule are the same as in [FACTORY.md](FACTORY.md). Read that first.
+
+## 1. Write up the owner's drafts
+
+A draft is an open issue with `factory:draft`, opened by the owner and labelled by the owner. Check both, as FACTORY.md's Trust section does, with `factory:draft` in place of `factory:ready`. Write up every draft; there is no weekly limit.
+
+```sh
+gh api 'repos/OWNER/REPO/issues?state=open&labels=factory:draft&sort=created&direction=asc&per_page=100' \
+  --jq '[.[] | select(.pull_request | not) | {number, title, body}]'
+```
+
+For each draft:
+
+1. Read the idea and the repository: its README, `AGENTS.md`, and the files the idea touches. The spec has to name real files and real commands.
+2. Write the six fields in the spec form's format, under these headings: `### Habit`, `### Outcome`, `### Checks`, `### Reads, writes and sends`, `### Out of scope`, `### Site page`. Keep the owner's words: start the body with them as a quote, under `### Draft`.
+   - Habit: the leadership habit the change shows, in one sentence.
+   - Outcome: what exists when the work is done, specific enough to check.
+   - Checks: commands a run can execute, and what each should print. Include the repository's test command.
+   - Reads, writes and sends: the files it changes and anything it sends over the network.
+   - Out of scope: what the run must leave alone. When in doubt, leave more out.
+   - Site page: "No" unless the idea is about the site.
+3. Give the issue a title, `Spec: ` followed by a few words that name the change.
+4. Replace the body and title, then swap `factory:draft` for `factory:proposed`:
+
+   ```sh
+   gh api -X PATCH repos/OWNER/REPO/issues/N -f title='Spec: ...' -F body=@spec.md
+   gh api -X DELETE repos/OWNER/REPO/issues/N/labels/factory:draft
+   gh api repos/OWNER/REPO/issues/N/labels -f 'labels[]=factory:proposed'
+   ```
+
+If the idea is too unclear to write Checks for, leave the body as it is, ask one question in a comment, and leave the label as `factory:draft`.
+
+## 2. Find work
+
+Propose at most three new specs in a week, across all four repositories. Count the scout's proposals from the last seven days first; if there are already three, stop.
+
+```sh
+since=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+gh api "repos/OWNER/REPO/issues?state=all&labels=factory:proposed&per_page=100" \
+  --jq "[.[] | select(.created_at >= \"$since\" and ((.body // \"\") | contains(\"Found by the scout:\")))] | length"
+```
+
+Labels change as the owner promotes a spec, so also count issues from the last seven days that now carry `factory:ready` or are closed with that line in their body.
+
+Look in this order, and stop at the limit:
+
+1. Retro Ledger reviews that are due. In each repository with a `.retro/ledger.json`, run `node RETRO_LEDGER/skills/retro-ledger/scripts/ledger.mjs status` from the repository's root, where `RETRO_LEDGER` is a clone of `thisnamespace/retro-ledger`, and look for entries with `due: true`. Propose one Score spec per repository: run `check`, record each verdict and its `why` line in the ledger, and open the pull request. Merging it counts as the owner's agreement to keep or delete each rule.
+2. CI failing on `main`. Read the latest check runs on `main`. Skip jobs GitHub cancelled because no runner picked them up.
+3. SonarQube Cloud findings. The `SonarCloud Code Analysis` check run on `main` reports the quality gate and the count of new issues in its output. Propose work when the gate failed or new issues are open.
+4. Open issues the owner wrote that are not specs yet. Propose a spec that links to the original issue and covers one part of it.
+
+```sh
+gh api "repos/OWNER/REPO/commits/main/check-runs?per_page=50" \
+  --jq '[.check_runs[] | {name, conclusion, title: .output.title, summary: .output.summary}]'
+```
+
+Before proposing anything, search the open issues for the same work, and skip it if it is already there.
+
+Open each proposal with the spec as its body, written as in part 1 but without a `### Draft` section, and `factory:proposed` as its label. The body ends with where the work came from:
+
+```md
+Found by the scout: SOURCE. EVIDENCE.
+```
+
+For example: "Found by the scout: the SonarCloud check on main. Quality gate passed, 7 new issues."
+
+```sh
+gh api repos/OWNER/REPO/issues -f title='Spec: ...' -F body=@spec.md -f 'labels[]=factory:proposed' --jq .number
+```
+
+## Limits
+
+- Never add `factory:ready`, open a pull request, push a branch, or change code.
+- Write only issues, comments and the `factory:draft` and `factory:proposed` labels.
+- Three found proposals a week at most. Drafts from the owner don't count towards it.
+- Work only in the four repositories in FACTORY.md.
+
+## Report
+
+End the run with a short summary: each draft written up or asked about, each proposal opened, and each source checked that found nothing.

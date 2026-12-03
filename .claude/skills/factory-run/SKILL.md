@@ -1,0 +1,14 @@
+---
+name: factory-run
+description: Run one factory build now, following FACTORY.md. Use when the owner asks to run the factory, process the queue, or build a named spec issue. With no argument it takes the next eligible issue; with OWNER/REPO#N it takes that issue as a hand run.
+argument-hint: "[OWNER/REPO#N]"
+---
+
+# Run the factory now
+
+Read `FACTORY.md` at the root of the `thisnamespace/factory` repository and follow it step by step. It holds every rule; this command only decides which issue to take.
+
+- No argument: start at step 1 and pick the issue as step 2 says. Only issues labelled `factory:ready` or `factory:rework` count. Never take a `factory:draft` or `factory:proposed` issue.
+- An argument such as `thisnamespace/retro-ledger#15`: this is a hand run. Take that issue even without `factory:ready`, as long as the owner opened it, and say in the record that the run was started by hand. Still check step 1's limit of two open factory pull requests.
+
+End with a short report: the issue, the pull request, the commands run with their results, and anything left under "Not checked".
