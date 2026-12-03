@@ -36,7 +36,7 @@ A run started by the owner in a conversation may take the issue the owner names 
 | Label | Set by | Meaning |
 | --- | --- | --- |
 | `factory:draft` | Owner | An idea for the scout to write up as a spec. See [SCOUT.md](SCOUT.md) |
-| `factory:proposed` | Scout | A spec written by an agent, waiting for the owner. A run never takes it |
+| `factory:proposed` | Scout | A spec written by an agent, waiting for the owner. A run never takes it unless the owner has also added `factory:ready` |
 | `factory:ready` | Owner | The spec is complete and can be built |
 | `factory:in-progress` | Run | A run has taken it and a branch exists |
 | `factory:review` | Run | A pull request is open and CI has finished |
@@ -62,7 +62,7 @@ A run started by the owner in a conversation may take the issue the owner names 
      --jq '[.[] | select(.pull_request | not) | {number, created_at, title}]'
    ```
 
-3. Claim it. Remove `factory:ready` or `factory:rework`, and add `factory:in-progress`:
+3. Claim it. Remove `factory:ready` or `factory:rework`, and `factory:proposed` if the issue still has it, and add `factory:in-progress`:
 
    ```sh
    gh api -X DELETE repos/OWNER/REPO/issues/N/labels/factory:ready

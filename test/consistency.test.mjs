@@ -101,9 +101,10 @@ test('the scout and the commands never add factory:ready', () => {
 });
 
 test('a build run never takes a draft or proposed spec', () => {
-  assert.match(factory, /`factory:proposed` \| Scout \| .*A run never takes it/);
+  assert.match(factory, /`factory:proposed` \| Scout \| .*A run never takes it unless the owner has also added `factory:ready`/);
   const run = skills.find(([name]) => name === 'factory-run')[1];
-  assert.ok(run.includes('Never take a `factory:draft` or `factory:proposed` issue'));
+  assert.ok(run.includes('Never take a `factory:draft` or `factory:proposed` issue unless the owner has also added `factory:ready`'));
+  assert.ok(factory.includes('and `factory:proposed` if the issue still has it'), 'step 3 must remove factory:proposed');
 });
 
 test('each command names its skill and points at the procedure it follows', () => {
