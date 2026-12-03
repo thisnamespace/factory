@@ -59,11 +59,11 @@ Propose at most three new specs in a week, across all four repositories. Count t
 
 ```sh
 since=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
-gh api "repos/OWNER/REPO/issues?state=all&labels=factory:proposed&per_page=100" \
-  --jq "[.[] | select(.created_at >= \"$since\" and ((.body // \"\") | contains(\"Found by the scout:\")))] | length"
+gh api "repos/OWNER/REPO/issues?state=all&since=$since&per_page=100" \
+  --jq "[.[] | select(.pull_request | not) | select(.created_at >= \"$since\" and ((.body // \"\") | contains(\"Found by the scout:\")))] | length"
 ```
 
-Labels change as the owner promotes a spec, so also count issues from the last seven days that now carry `factory:ready` or are closed with that line in their body.
+This counts by the line every proposal ends with, not by label, so a proposal the owner has since promoted to `factory:ready` or closed still counts.
 
 Look in this order, and stop at the limit:
 
@@ -71,14 +71,19 @@ Look in this order, and stop at the limit:
 2. CI failing on `main`. Read the latest check runs on `main`. Skip jobs GitHub cancelled because no runner picked them up.
 3. SonarQube Cloud findings. The `SonarCloud Code Analysis` check run on `main` reports the quality gate and the count of new issues, but not what they are, and a Claude cloud session cannot reach sonarcloud.io. When the count is above zero or the gate failed, start the repository's Sonar export workflow, which only reads from SonarQube Cloud, and read the findings from its job log. Each one is printed on a line starting `SONAR_ISSUE`.
 
+   Note the latest run's id before starting a new one, and wait until a run with a different id has completed. Otherwise you may read the previous run's findings.
+
    ```sh
+   gh api "repos/OWNER/REPO/actions/workflows/sonar-export.yml/runs?per_page=1" --jq '.workflow_runs[0].id'
    gh api -X POST repos/OWNER/REPO/actions/workflows/sonar-export.yml/dispatches -f ref=main
    gh api "repos/OWNER/REPO/actions/workflows/sonar-export.yml/runs?per_page=1" --jq '.workflow_runs[0] | {id, status, conclusion}'
    gh api repos/OWNER/REPO/actions/runs/RUN/jobs --jq '.jobs[0].id'
    gh api repos/OWNER/REPO/actions/jobs/JOB/logs | grep SONAR_ISSUE
    ```
 
-   Propose one spec per repository that names each finding by rule, file and line. Findings that need a decision rather than a fix, such as security ones, go under Out of scope with a sentence on what needs deciding.
+   Propose one spec per repository. Name each finding by rule, file and the function it is in, with the line as of the run: line numbers move as soon as anything above them changes. Findings that need a decision rather than a fix, such as security ones, go under Out of scope with a sentence on what needs deciding.
+
+   Some findings sit in code that enforces a limit or a privacy rule, such as a check that refuses unsafe input. Say so in the Outcome, and make Checks require that code's existing tests to pass unchanged, so a tidy-up cannot loosen the rule.
 4. Open issues the owner wrote that are not specs yet. Many list more than one change, and some parts may already be done. Before proposing, work out which:
    - Read the issue's timeline for pull requests and specs that refer to it, and whether they were merged.
    - Check the code or docs on `main` for each part the issue asks for. A merged pull request that mentions the issue may have done only part of it.
