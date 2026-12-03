@@ -1,0 +1,9 @@
+version: 2
+updates:
+  # There are no npm dependencies to watch: the tests use only what ships
+  # with Node.
+  - package-ecosystem: github-actions
+    directory: /
+    assignees: [thisnamespace]
+    schedule:
+      interval: monthly

@@ -1,0 +1,92 @@
+// These files are read by people and by agents, and a run follows them
+// literally. The tests check they agree with each other, so a label renamed
+// in one place cannot silently drop out of another.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+const factory = read('FACTORY.md');
+const readme = read('README.md');
+const spec = read('templates/ISSUE_TEMPLATE/spec.yml');
+const prTemplate = read('templates/pull_request_template.md');
+const labelsScript = read('scripts/labels.sh');
+
+// Labels the script creates: lines of the form "name|colour|description".
+const scriptLabels = [...labelsScript.matchAll(/^\s*"([^"|]+)\|([0-9a-f]{6})\|[^"]+"$/gm)].map((m) => m[1]);
+const mentioned = (text) => new Set([...text.matchAll(/`(factory(?::[a-z-]+)?)`/g)].map((m) => m[1]));
+
+test('the script creates six labels, each once', () => {
+  assert.equal(scriptLabels.length, 6);
+  assert.equal(new Set(scriptLabels).size, 6);
+});
+
+test('every label in FACTORY.md and the README is one the script creates', () => {
+  for (const label of [...mentioned(factory), ...mentioned(readme)]) {
+    assert.ok(scriptLabels.includes(label), `${label} is not created by scripts/labels.sh`);
+  }
+});
+
+test('FACTORY.md describes every label the script creates', () => {
+  const table = mentioned(factory);
+  for (const label of scriptLabels) {
+    assert.ok(table.has(label), `${label} is missing from FACTORY.md`);
+  }
+});
+
+test('the spec form asks for the six fields FACTORY.md checks for', () => {
+  const ids = [...spec.matchAll(/^\s+id: ([a-z-]+)$/gm)].map((m) => m[1]);
+  assert.deepEqual(ids, ['habit', 'outcome', 'checks', 'reads-writes-sends', 'out-of-scope', 'site-page']);
+  assert.equal([...spec.matchAll(/required: true/g)].length, 6);
+  for (const label of ['Habit', 'Outcome', 'Checks', 'Reads, writes and sends', 'Out of scope', 'Site page']) {
+    assert.match(spec, new RegExp(`label: ${label}$`, 'm'));
+  }
+});
+
+test('the dropdown options are quoted, so YAML cannot read "No" as false', () => {
+  const options = spec.slice(spec.indexOf('options:')).split('\n').filter((line) => /^\s+- /.test(line));
+  assert.equal(options.length, 3);
+  for (const line of options) assert.match(line, /^\s+- ".+"$/);
+});
+
+test('the spec form does not apply factory:ready by itself', () => {
+  assert.doesNotMatch(spec, /^labels:/m);
+});
+
+test('the pull request template has the record FACTORY.md asks for', () => {
+  for (const line of ['## Factory record', '- Issue: #', '- Rework round: 0', '- Commands run:', '- Not checked:']) {
+    assert.ok(prTemplate.includes(line), `missing: ${line}`);
+    assert.ok(factory.includes(line), `FACTORY.md's record is missing: ${line}`);
+  }
+});
+
+test('the commands in FACTORY.md use only the REST API for GitHub', () => {
+  const commands = [...factory.matchAll(/```sh\n([\s\S]*?)```/g)].map((m) => m[1]).join('\n');
+  assert.ok(commands.includes('gh api'), 'no gh api commands found');
+  assert.doesNotMatch(commands, /gh (pr|issue) /);
+  assert.doesNotMatch(commands, /gh api graphql/);
+});
+
+test('FACTORY.md lists the four repositories, and only those', () => {
+  const section = factory.slice(factory.indexOf('## Repositories'), factory.indexOf('## Trust'));
+  const repos = [...section.matchAll(/`(thisnamespace\/[\w.-]+)`/g)].map((m) => m[1]);
+  assert.deepEqual(repos, [
+    'thisnamespace/retro-ledger',
+    'thisnamespace/retro-ledger-vscode',
+    'thisnamespace/thisnamespace.com',
+    'thisnamespace/ScrollObserver',
+  ]);
+});
+
+test('FACTORY.md keeps its limits', () => {
+  for (const limit of ['Never merge', 'push to `main`', 'publish a package', 'Two rounds of rework', 'two pull requests labelled `factory`']) {
+    assert.ok(factory.includes(limit), `limit missing: ${limit}`);
+  }
+});
+
+test('no em dashes in prose', () => {
+  for (const [name, text] of Object.entries({ factory, readme, spec, prTemplate })) {
+    assert.ok(!text.includes('—'), `${name} has an em dash`);
+  }
+});
