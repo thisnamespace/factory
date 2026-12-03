@@ -13,4 +13,4 @@ Keep employer details, team sizes and client names out of this repository. It is
 
 Before each commit, run `npm test`, and `shellcheck scripts/*.sh` when a script changed.
 
-Commit subjects and pull request titles follow the Commits rule in `FACTORY.md`: `type(scope): Subject`, as in `feat(scout): Read failing CI from the check runs`. A change to what a run or the scout does is `feat` or `fix`. When a commit holds a choice a reader would question, add a `Human-Decision:` or `Agent-Decision:` trailer, as "Who decided" in `FACTORY.md` says.
+Commit subjects and pull request titles follow the Commits rule in `FACTORY.md`: `type(scope): Subject`, as in `feat(scout): Read failing CI from the check runs`. A change to what a run or the scout does is `feat` or `fix`. When a commit holds a choice a reader would question, add a `Human-Decision:` or `Agent-Decision:` trailer, as "Who decided" in `FACTORY.md` says. In a session with the owner, a human decision's source can be the session.
