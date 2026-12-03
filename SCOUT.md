@@ -79,11 +79,18 @@ Look in this order, and stop at the limit:
    ```
 
    Propose one spec per repository that names each finding by rule, file and line. Findings that need a decision rather than a fix, such as security ones, go under Out of scope with a sentence on what needs deciding.
-4. Open issues the owner wrote that are not specs yet. Propose a spec that links to the original issue and covers one part of it.
+4. Open issues the owner wrote that are not specs yet. Many list more than one change, and some parts may already be done. Before proposing, work out which:
+   - Read the issue's timeline for pull requests and specs that refer to it, and whether they were merged.
+   - Check the code or docs on `main` for each part the issue asks for. A merged pull request that mentions the issue may have done only part of it.
+   - Propose a spec for one part that is still open, and say in its Outcome which parts are already done and where.
+
+   If every part is done, propose nothing and say so in the report, so the owner can close the issue.
 
    ```sh
    gh api "repos/OWNER/REPO/issues?state=open&creator=thisnamespace&per_page=100" \
      --jq '[.[] | select(.pull_request | not) | select([.labels[].name] | any(startswith("factory")) | not) | {number, title}]'
+   gh api repos/OWNER/REPO/issues/N/timeline --paginate \
+     --jq '[.[] | select(.event == "cross-referenced") | .source.issue | {number, title, state, merged: (.pull_request.merged_at != null)}]'
    ```
 
 ```sh
