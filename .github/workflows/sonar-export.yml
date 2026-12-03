@@ -34,6 +34,9 @@ jobs:
     env:
       SONAR_HOST: https://sonarcloud.io
       SONAR_PROJECT: thisnamespace_factory
+      # The token from the OIDC sign-in is an organization token, and the API
+      # asks for the organization on every call made with one.
+      SONAR_ORG: thisnamespace
       # Named, because the branch SonarQube Cloud treats as the project's main
       # one can be an older default that is no longer scanned.
       SONAR_BRANCH: ${{ inputs.branch || 'main' }}
@@ -54,7 +57,7 @@ jobs:
           get() {
             local path=$1
             shift
-            local args=()
+            local args=(--data-urlencode "organization=$SONAR_ORG")
             for param in "$@"; do args+=(--data-urlencode "$param"); done
             if [ -n "$SONAR_BRANCH" ]; then args+=(--data-urlencode "branch=$SONAR_BRANCH"); fi
             curl --silent --show-error --fail-with-body --get \
