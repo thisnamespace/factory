@@ -87,6 +87,16 @@ test('FACTORY.md keeps its limits', () => {
   }
 });
 
+test('commits follow Conventional Commits, with one list of types', () => {
+  const section = factory.slice(factory.indexOf('### Commits'), factory.indexOf('### When two rules pull against each other'));
+  assert.ok(section.includes('https://www.conventionalcommits.org/en/v1.0.0/'));
+  assert.ok(section.includes('type(scope): Subject'));
+  const types = [...section.split('\n').find((l) => l.startsWith('- The type is one of')).matchAll(/`([a-z]+)`/g)].map((m) => m[1]);
+  assert.deepEqual(types, ['feat', 'fix', 'docs', 'style', 'refactor', 'perf', 'test', 'build', 'ci', 'chore', 'revert']);
+  assert.ok(section.includes('`BREAKING CHANGE:`'));
+  assert.ok(factory.includes('Each commit subject and the pull request title follow [Commits](#commits).'));
+});
+
 test('no em dashes in prose', () => {
   for (const [name, text] of Object.entries({ factory, readme, spec, prTemplate, scout, ...Object.fromEntries(skills) })) {
     assert.ok(!text.includes('—'), `${name} has an em dash`);
