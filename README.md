@@ -55,7 +55,7 @@ npm test                    # FACTORY.md, templates and the label script agree
 shellcheck scripts/*.sh
 ```
 
-CI runs both on every push and pull request. SonarQube Cloud scans the repository on the same events, and its quality gate fails the job when it is red.
+CI runs both on every push and pull request. SonarQube Cloud scans the repository on the same events, and its quality gate fails the job when it is red. The scan signs in through GitHub's OIDC token, so the repository stores no Sonar secret.
 
 ## Licence
 
