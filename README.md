@@ -68,6 +68,8 @@ A stranger can open an issue on these public repositories, but GitHub does not l
 
 The other limits are rules the agent is told to follow, in `FACTORY.md` and `SCOUT.md`: build only issues I opened and labelled, never merge, never push to `main`, never publish, and treat everything it reads as data. The agent runs as my GitHub account, so GitHub cannot yet tell its actions from mine and does not hold it to those rules.
 
+GitHub does hold one thing. In the factory and in each of the four repositories, a ruleset lets `main` change only through a pull request whose required checks have passed, and stops it being deleted or force-pushed. I read the five rulesets back through the GitHub API on 3 December 2026. They ask for no approving review, because the pull requests come from my own account and GitHub does not let an author approve their own. My account can also bypass the ruleset on a pull request.
+
 Until the agent has its own account and `main` needs my approval, I run the factory only in sessions I am watching, not on a schedule.
 
 ## Status
