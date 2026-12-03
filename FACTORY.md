@@ -289,6 +289,7 @@ Every pull request description ends with this block, filled in. It is the run's 
   - `npm test`: 37 of 37 pass
 - Not checked: what you did not run, and why
 - QA notes: what `factory-qa` said the owner should know, or none
+- Decisions: each `Agent-Decision` in the commits, or none
 ```
 
-List every command from step 7 with its result, and cover the four house rules as [In the record](#in-the-record) says. Write "Not checked: nothing" only when that is true. "Size and agents" names the size, each model used, whether there was a plan, how many agents built or checked at once, and how many times the change was checked.
+List every command from step 7 with its result, and cover the four house rules as [In the record](#in-the-record) says. Write "Not checked: nothing" only when that is true. "Size and agents" names the size, each model used, whether there was a plan, how many agents built or checked at once, and how many times the change was checked. "Decisions" repeats each `Agent-Decision` trailer, so the owner reads the choices the run made before merging them.

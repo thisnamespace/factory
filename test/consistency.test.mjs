@@ -57,7 +57,7 @@ test('the spec form does not apply factory:ready by itself', () => {
 });
 
 test('the pull request template has the record FACTORY.md asks for', () => {
-  for (const line of ['## Factory record', '- Issue: #', '- Rework round: 0', '- Size and agents:', '- Commands run:', '- Not checked:', '- QA notes:']) {
+  for (const line of ['## Factory record', '- Issue: #', '- Rework round: 0', '- Size and agents:', '- Commands run:', '- Not checked:', '- QA notes:', '- Decisions:']) {
     assert.ok(prTemplate.includes(line), `missing: ${line}`);
     assert.ok(factory.includes(line), `FACTORY.md's record is missing: ${line}`);
   }
@@ -233,4 +233,6 @@ test('parallel work is for large specs only, in two ways, with a way back', () =
 test('the builder writes commits to the Commits rule and QA reads them', () => {
   assert.ok(agent('factory-builder').text.includes('Each subject follows the Commits rule in `FACTORY.md`'));
   assert.ok(agent('factory-qa').text.includes('git log --no-merges --format=%s main..HEAD'));
+  assert.ok(agent('factory-builder').text.includes('list each `Agent-Decision` in your report'));
+  assert.ok(agent('factory-qa').text.includes('Check each `Human-Decision` trailer against the place it names.'));
 });
