@@ -57,7 +57,7 @@ test('the spec form does not apply factory:ready by itself', () => {
 });
 
 test('the pull request template has the record FACTORY.md asks for', () => {
-  for (const line of ['## Factory record', '- Issue: #', '- Rework round: 0', '- Commands run:', '- Not checked:']) {
+  for (const line of ['## Factory record', '- Issue: #', '- Rework round: 0', '- Size and agents:', '- Commands run:', '- Not checked:', '- QA notes:']) {
     assert.ok(prTemplate.includes(line), `missing: ${line}`);
     assert.ok(factory.includes(line), `FACTORY.md's record is missing: ${line}`);
   }
@@ -151,4 +151,49 @@ test('a build run and the scout are both pointed at the house rules', () => {
   assert.ok(scout.includes('(FACTORY.md#house-rules)'));
   assert.ok(scout.includes('humanise skill'));
   assert.ok(scout.includes('employer details, team sizes and client names'));
+});
+
+const agent = (name) => {
+  const text = read(`.claude/agents/${name}.md`);
+  const front = text.slice(4, text.indexOf('\n---', 4));
+  const field = (key) => front.match(new RegExp(`^${key}: (.+)$`, 'm'))?.[1];
+  return { text, name: field('name'), model: field('model'), description: field('description'), denied: (field('disallowedTools') ?? '').split(', ') };
+};
+
+test('the manager and the planner run on Fable, and each agent file names itself', () => {
+  for (const name of ['factory-manager', 'factory-planner', 'factory-builder', 'factory-qa']) {
+    const a = agent(name);
+    assert.equal(a.name, name);
+    assert.ok(a.description?.length > 20, `${name} has no description`);
+  }
+  assert.equal(agent('factory-manager').model, 'fable');
+  assert.equal(agent('factory-planner').model, 'fable');
+  assert.equal(agent('factory-builder').model, 'sonnet');
+  assert.equal(agent('factory-qa').model, 'sonnet');
+});
+
+test('the planner and QA agents cannot edit files or start agents, and the builder cannot start agents', () => {
+  for (const name of ['factory-planner', 'factory-qa']) {
+    for (const tool of ['Agent', 'Edit', 'Write']) assert.ok(agent(name).denied.includes(tool), `${name} is not denied ${tool}`);
+  }
+  assert.ok(agent('factory-builder').denied.includes('Agent'));
+  assert.ok(agent('factory-builder').text.includes('Do not push. Do not call GitHub'));
+});
+
+test('the size table sends text to Haiku, code to Sonnet and large work to a Fable plan and Opus', () => {
+  const section = factory.slice(factory.indexOf('### Size'), factory.indexOf('### Handing over'));
+  const row = (size) => section.split('\n').find((line) => line.startsWith(`| ${size} |`)) ?? '';
+  assert.match(row('Small'), /\| Manager \| `haiku` \| `sonnet` \|$/);
+  assert.match(row('Medium'), /\| Manager \| `sonnet` \| `sonnet` \|$/);
+  assert.match(row('Large'), /\| `factory-planner` on `fable` \| `opus` \| `opus` \|$/);
+  assert.ok(factory.includes('When two sizes fit, take the larger.'));
+});
+
+test('only the manager talks to GitHub, and a failed check cannot loop for ever', () => {
+  assert.ok(factory.includes('Only the manager pushes, opens a pull request, changes a label or comments'));
+  assert.ok(factory.includes('A change gets at most three builds'));
+  assert.ok(factory.includes('Do not give it the builder\'s report'));
+  const run = skills.find(([n]) => n === 'factory-run')[1];
+  assert.ok(run.includes('start the `factory-manager` agent'));
+  assert.ok(scout.includes('Do not write a `Size:` line'));
 });

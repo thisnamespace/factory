@@ -12,7 +12,7 @@ The point is to test, in public, whether a leader who writes good briefs and rev
    - The scout, a weekly run, finds work such as a due Retro Ledger review or a failing check, and proposes a spec. At most three a week.
 
    Anything an agent writes is labelled `factory:proposed`. Nothing is built until I read it and add `factory:ready`.
-2. A run picks up a ready spec, builds it on a branch with tests, and opens a pull request labelled `factory`.
+2. A run picks up a ready spec. A manager on Fable sizes it and hands it to a builder on a model that fits: Haiku for text, Sonnet for ordinary code, Opus for anything large or risky, with a plan written on Fable first. A separate agent that did not see the work being done checks it. Then the manager opens a pull request labelled `factory`.
 3. When CI passes, the run sets `factory:review`. I review.
 4. If I ask for changes, I add `factory:rework` and the next run makes them. Two rounds at most.
 5. If the spec has a gap, the run asks one question on the issue, sets `factory:blocked` and stops.
@@ -38,6 +38,7 @@ The scheduled runs do the same on their own: the scout on Fridays, builds on Sat
 | `FACTORY.md` | The steps a build run follows, its limits, what it trusts, and the house rules every change must meet: security, accessibility, backwards compatibility and performance |
 | `SCOUT.md` | The steps the scout follows to write and propose specs |
 | `.claude/skills/` | The three commands |
+| `.claude/agents/` | The manager, planner, builder and QA agents, each with its model |
 | `templates/ISSUE_TEMPLATE/spec.yml` | The spec form: habit, outcome, checks, what it reads and writes, what is out of scope, whether the site needs a page |
 | `templates/pull_request_template.md` | The record each pull request ends with: commands run and their results, and what was not checked |
 | `scripts/labels.sh` | Creates the eight `factory` labels in a repository |

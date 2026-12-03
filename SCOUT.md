@@ -62,6 +62,8 @@ For each draft:
 
 If the idea is too unclear to write Checks for, leave the body as it is, ask one question in a comment, and leave the label as `factory:draft`.
 
+Where a draft needs a design choice before it can be specified, the scout may start the `factory-planner` agent, which runs on Fable, and write the options it returns into the spec for the owner to choose between. Do not write a `Size:` line in a spec. That line is the owner's.
+
 ## 2. Find work
 
 Propose at most three new specs in a week, across all four repositories. Count the scout's proposals from the last seven days first; if there are already three, stop.
