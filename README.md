@@ -43,6 +43,7 @@ The scheduled runs do the same on their own: the scout on Fridays, builds on Sat
 | `templates/pull_request_template.md` | The record each pull request ends with: commands run and their results, and what was not checked |
 | `scripts/labels.sh` | Creates the eight `factory` labels in a repository |
 | `scripts/check-change.mjs` | The check a run makes on its own change before it pushes: protected paths, tests, credentials, size and commit format |
+| `docs/test-results.md` | What has been measured about the factory so far |
 
 ## Using it in a repository
 
@@ -85,6 +86,8 @@ Set up on 3 December 2026. Four runs so far, all on retro-ledger and each in a s
 - [#24](https://github.com/thisnamespace/retro-ledger/issues/24) to [#25](https://github.com/thisnamespace/retro-ledger/pull/25), three lines in a template. The first run with the manager, builder and QA agents and the change check. It was cut off once after claiming the issue and started again, which is why a run now leaves a claim and looks for one.
 
 No run has happened on a schedule. That waits on the two changes above.
+
+[docs/test-results.md](docs/test-results.md) has what has been measured so far: the first run with the agents, a change with five faults planted in it, and instructions planted where an agent would read them.
 
 ## Checks
 
