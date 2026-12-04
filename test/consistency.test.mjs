@@ -277,3 +277,15 @@ test('a run leaves a claim, and looks for a cut-off run before it picks an issue
   assert.ok(takeover.includes('hand it to `factory-qa` as in step 7'));
   assert.ok(takeover.includes('as [Trust](#trust) says'));
 });
+
+test('when Fable cannot be used, the run switches to Opus at high effort and says so', () => {
+  const section = factory.slice(factory.indexOf('### When Fable cannot be used'), factory.indexOf('### If the session cannot start a named agent'));
+  assert.ok(section.length > 0, 'no section for when Fable cannot be used');
+  assert.ok(section.includes('start `factory-planner` again on `opus` with effort `high`'));
+  assert.ok(section.includes('It works on Opus at high effort, and does not start `factory-manager`'));
+  assert.ok(section.includes('Say in the record that Fable could not be used'));
+  assert.ok(section.includes('the same steps, the same sizes, the same checks'));
+  const run = skills.find(([name]) => name === 'factory-run')[1];
+  assert.ok(run.includes('then you are the manager, on Opus at high effort'));
+  assert.ok(agent('factory-manager').text.includes('start it again on `opus` with effort `high`'));
+});

@@ -12,7 +12,7 @@ The point is to test, in public, whether a leader who writes good briefs and rev
    - The scout, a weekly run, finds work such as a due Retro Ledger review or a failing check, and proposes a spec. At most three a week.
 
    Anything an agent writes is labelled `factory:proposed`. Nothing is built until I read it and add `factory:ready`.
-2. A run picks up a ready spec. A manager on Fable sizes it and hands it to a builder on a model that fits: Haiku for text, Sonnet for ordinary code, Opus for anything large or risky, with a plan written on Fable first. A separate agent that did not see the work being done checks it. Then the manager opens a pull request labelled `factory`.
+2. A run picks up a ready spec. A manager on Fable (Opus at high effort when Fable's spend limit is reached) sizes it and hands it to a builder on a model that fits: Haiku for text, Sonnet for ordinary code, Opus for anything large or risky, with a plan written on Fable first. A separate agent that did not see the work being done checks it. Then the manager opens a pull request labelled `factory`.
 3. When CI passes, the run sets `factory:review`. I review.
 4. If I ask for changes, I add `factory:rework` and the next run makes them. Two rounds at most.
 5. If the spec has a gap, the run asks one question on the issue, sets `factory:blocked` and stops.
