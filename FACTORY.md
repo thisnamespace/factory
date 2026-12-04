@@ -44,7 +44,7 @@ A run started by the owner in a conversation may take the issue the owner names 
 | `factory:blocked` | Run | The run stopped, and its reason is in a comment |
 | `factory` | Run | On every pull request a run opens |
 
-`scripts/labels.sh` creates them in a repository.
+`scripts/labels.sh` creates them in a repository. When an issue closes, the `Clear factory labels` job of the factory's checks workflow removes its `factory:` labels, so a closed issue does not still read `factory:review`.
 
 ## House rules
 
@@ -279,6 +279,8 @@ Start a general-purpose agent in its place, pass it the model from the table, an
    ```
 
    It fails a change that touches a protected path (anything under `.github/` or `.claude/`, `AGENTS.md`, `CLAUDE.md`, a lockfile, commit hooks, `.npmrc`, or the dependencies and scripts in `package.json`), removes lines from a test or deletes one, adds a line that looks like a credential, is over 600 changed lines or 30 files, or has a commit that breaks [Commits](#commits). Add `--allow PATH` only for a protected path or a test file that the spec names. The script refuses a path the spec does not mention.
+
+   CI runs the same script on the pull request, in the `Factory change check` job, with `--allow-named`. That allows every protected path and test file the change touches that the spec names, which is what this step allows. The job reads the spec from the issue named on the description's `Closes #N` line, and fails if the owner did not open that issue.
 
    If it prints a failure, do not push. Hand the failure to the builder as a fix, which counts as one of the three builds. If the spec cannot be met inside these limits, go to [Asking a question](#asking-a-question). Put the command, with its flags, and its last line in the record.
 

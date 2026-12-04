@@ -1,0 +1,21 @@
+name: Factory checks
+
+# This repository runs its own reusable workflow from the commit under test, so
+# a change to the checks is checked by itself.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  issues:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  factory:
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/checks.yml
+    with:
+      factory-ref: ${{ github.event.pull_request.head.sha || github.sha }}
