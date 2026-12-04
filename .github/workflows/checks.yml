@@ -1,0 +1,128 @@
+name: Factory checks
+
+# A reusable workflow. Each repository the factory works in calls it:
+#
+#   jobs:
+#     factory:
+#       uses: thisnamespace/factory/.github/workflows/checks.yml@SHA
+#       with:
+#         factory-ref: SHA
+#
+# with the same commit in both places, so the workflow and the script it runs
+# come from one version of this repository. It runs the same
+# scripts/check-change.mjs a factory run uses before it pushes, so GitHub
+# checks what the agent was told to check.
+#
+# It reads the repository and, for a factory branch, the issue its pull request
+# closes. The only thing it writes is labels: when an issue closes, it removes
+# the issue's `factory:` labels.
+
+on:
+  workflow_call:
+    inputs:
+      factory-ref:
+        description: The commit of thisnamespace/factory whose script to run. Use the same commit as the uses line.
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  commits:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      # Actions are pinned to exact commits; the comment gives the release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: thisnamespace/factory
+          ref: ${{ inputs.factory-ref }}
+          path: .factory-checks
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Check each commit against the Commits rule in FACTORY.md
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node .factory-checks/scripts/check-change.mjs --base "$BASE_SHA" --only commits
+
+  change:
+    name: Factory change check
+    # Only factory runs use branches named factory/N-short-name.
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'factory/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: thisnamespace/factory
+          ref: ${{ inputs.factory-ref }}
+          path: .factory-checks
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      # The description starts with "Closes #N", as step 9 of FACTORY.md says.
+      # The spec only counts if the owner opened the issue, as the Trust
+      # section says.
+      - name: Read the spec from the issue the pull request closes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          number=$(printf '%s\n' "$PR_BODY" | tr -d '\r' | sed -n 's/^Closes #\([0-9][0-9]*\)$/\1/p' | head -n 1)
+          if [ -z "$number" ]; then
+            echo "::error::The description must start with a line 'Closes #N', as step 9 of FACTORY.md says."
+            exit 1
+          fi
+          author=$(gh api "repos/$REPO/issues/$number" --jq .user.login)
+          if [ "$author" != "$OWNER" ]; then
+            echo "::error::Issue #$number was opened by $author, not $OWNER, so it is not a spec a run may take."
+            exit 1
+          fi
+          gh api "repos/$REPO/issues/$number" --jq .body > "$RUNNER_TEMP/spec.md"
+          echo "Spec: issue #$number"
+      - name: Check the change as step 9 of FACTORY.md does
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node .factory-checks/scripts/check-change.mjs --base "$BASE_SHA" --spec "$RUNNER_TEMP/spec.md" --allow-named
+
+  labels:
+    name: Clear factory labels
+    if: github.event_name == 'issues' && github.event.action == 'closed'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Remove every factory label from the closed issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh api "repos/$REPO/issues/$NUMBER/labels" --jq '.[].name | select(startswith("factory:"))' |
+            while IFS= read -r label; do
+              gh api -X DELETE "repos/$REPO/issues/$NUMBER/labels/$label" --silent
+              echo "Removed $label"
+            done

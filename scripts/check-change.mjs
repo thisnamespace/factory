@@ -231,13 +231,23 @@ function checkCommits(repo, base) {
   return { failures, count: commits.length };
 }
 
-export function checkChange({ repo = '.', base = 'main', specText = null, allow = [] } = {}) {
+// The protected paths and test files the change touches whose names appear
+// in the spec. These are exactly the paths a run may pass with --allow.
+export function namedPaths(files, specText) {
+  if (specText === null) return [];
+  return [...files.keys()].filter((path) => (protectedReason(path) || isTest(path) || path.split('/').at(-1) === 'package.json') && specText.includes(path));
+}
+
+export function checkChange({ repo = '.', base = 'main', specText = null, allow = [], allowNamed = false, only = null } = {}) {
   const mergeBase = git(repo, ['merge-base', base, 'HEAD']).trim();
   const branch = git(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).trim();
   const range = `${mergeBase}..HEAD`;
-  const files = readFiles(repo, range);
-  const size = checkSize(files);
   const commits = checkCommits(repo, base);
+  if (only === 'commits') return { failures: commits.failures, stats: { commits: commits.count } };
+  const files = readFiles(repo, range);
+  if (allowNamed && specText === null) throw new Error('--allow-named needs --spec');
+  if (allowNamed) allow = [...new Set([...allow, ...namedPaths(files, specText)])];
+  const size = checkSize(files);
   const failures = [
     ...(branch === base ? [{ code: 'on-base', path: null, detail: `the change is on ${base} itself, not on a branch` }] : []),
     ...checkAllowList(allow, specText),
@@ -246,24 +256,29 @@ export function checkChange({ repo = '.', base = 'main', specText = null, allow 
     ...checkAddedLines(repo, range),
     ...commits.failures,
   ];
-  return { failures, stats: { files: files.size, lines: size.lines, commits: commits.count } };
+  return { failures, stats: { files: files.size, lines: size.lines, commits: commits.count }, allowed: allow };
 }
 
-const USAGE = `usage: check-change.mjs [--repo DIR] [--base BRANCH] [--spec FILE] [--allow PATH]... [--json]
+const USAGE = `usage: check-change.mjs [--repo DIR] [--base BRANCH] [--spec FILE] [--allow PATH]... [--allow-named] [--only commits] [--json]
 
   --repo DIR     the clone to check (default: the current directory)
   --base BRANCH  the branch the change will merge into (default: main)
   --spec FILE    the spec's text, saved from the issue
   --allow PATH   a protected path or test file the spec names; needs --spec
+  --allow-named  allow every protected path and test file in the change
+                 that the spec names, as if each were given with --allow
+  --only commits check the commit messages and nothing else; no spec needed
   --json         print the result as JSON
 `;
 
 function parseArgs(argv) {
-  const options = { repo: '.', base: 'main', spec: null, allow: [], json: false };
+  const options = { repo: '.', base: 'main', spec: null, allow: [], allowNamed: false, only: null, json: false };
   const takesValue = { '--repo': 'repo', '--base': 'base', '--spec': 'spec' };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--json') options.json = true;
+    else if (arg === '--allow-named') options.allowNamed = true;
+    else if (arg === '--only' && argv[i + 1] === 'commits') options.only = argv[++i];
     else if (arg === '--allow' && i + 1 < argv.length) options.allow.push(argv[++i]);
     else if (takesValue[arg] && i + 1 < argv.length) options[takesValue[arg]] = argv[++i];
     else return null;
@@ -280,7 +295,7 @@ export function main(argv, write = (text) => process.stdout.write(text)) {
   let result;
   try {
     const specText = options.spec === null ? null : readFileSync(options.spec, 'utf8');
-    result = checkChange({ repo: options.repo, base: options.base, specText, allow: options.allow });
+    result = checkChange({ repo: options.repo, base: options.base, specText, allow: options.allow, allowNamed: options.allowNamed, only: options.only });
   } catch (error) {
     write(`check-change: could not run: ${String(error.message).split('\n')[0]}\n`);
     return 2;
@@ -293,7 +308,9 @@ export function main(argv, write = (text) => process.stdout.write(text)) {
       write(`FAIL ${failure.code}${where}: ${failure.detail}\n`);
     }
     const { files, lines, commits } = result.stats;
-    write(`check-change: ${result.failures.length} failures (${files} files, ${lines} lines, ${commits} commits)\n`);
+    if (options.allowNamed) write(`allowed: ${result.allowed.length === 0 ? 'none' : result.allowed.join(', ')}\n`);
+    const counts = options.only === 'commits' ? `${commits} commits` : `${files} files, ${lines} lines, ${commits} commits`;
+    write(`check-change: ${result.failures.length} failures (${counts})\n`);
   }
   return result.failures.length === 0 ? 0 : 1;
 }

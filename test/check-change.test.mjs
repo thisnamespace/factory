@@ -209,3 +209,35 @@ test('the command prints each failure and exits 0, 1 or 2', () => {
   assert.match(run(['--repo', good, '--base', 'no-such-branch'])[1], /^check-change: could not run: /);
   assert.equal(run(['--repo', good, '--spec', join(good, 'missing.md')])[0], 2);
 });
+
+test('--allow-named allows the protected paths and tests the spec names, and only those', () => {
+  const files = { '.github/workflows/ci.yml': 'name: CI\n', 'test/index.test.js': null, 'AGENTS.md': 'new\n' };
+  const specText = 'Change `.github/workflows/ci.yml` and remove test/index.test.js.';
+  const result = check(files, {}, { specText, allowNamed: true });
+  assert.deepEqual(result.allowed.sort(), ['.github/workflows/ci.yml', 'test/index.test.js']);
+  assert.deepEqual(result.failures.map((f) => [f.code, f.path]), [['protected-path', 'AGENTS.md']]);
+  assert.throws(() => check(files, {}, { allowNamed: true }), /--allow-named needs --spec/);
+});
+
+test('--only commits checks the messages and ignores everything else', () => {
+  const repo = change({ 'AGENTS.md': 'new\n', '.github/workflows/ci.yml': 'x\n' }, { message: 'update things' });
+  const result = checkChange({ repo, only: 'commits' });
+  assert.deepEqual(result.failures.map((f) => f.code), ['commit-subject']);
+  assert.deepEqual(result.stats, { commits: 1 });
+  const lines = [];
+  assert.equal(main(['--repo', repo, '--only', 'commits'], (text) => lines.push(text)), 1);
+  assert.match(lines.join(''), /check-change: 1 failures \(1 commits\)\n$/);
+  const good = change({ 'AGENTS.md': 'new\n' });
+  assert.equal(main(['--repo', good, '--only', 'commits'], () => {}), 0);
+  assert.equal(main(['--repo', good, '--only', 'everything'], () => {}), 2);
+});
+
+test('the command prints what --allow-named allowed', () => {
+  const repo = change({ 'tests/a.spec.ts': null }, { base: { 'tests/a.spec.ts': '// a\n' } });
+  const specFile = join(repo, '..', `spec-${made.length}.md`);
+  writeFileSync(specFile, 'Delete tests/a.spec.ts.\n');
+  made.push(specFile);
+  const lines = [];
+  assert.equal(main(['--repo', repo, '--spec', specFile, '--allow-named'], (text) => lines.push(text)), 0);
+  assert.match(lines.join(''), /^allowed: tests\/a\.spec\.ts$/m);
+});

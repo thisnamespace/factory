@@ -43,6 +43,7 @@ The scheduled runs do the same on their own: the scout on Fridays, builds on Sat
 | `templates/pull_request_template.md` | The record each pull request ends with: commands run and their results, and what was not checked |
 | `scripts/labels.sh` | Creates the eight `factory` labels in a repository |
 | `scripts/check-change.mjs` | The check a run makes on its own change before it pushes: protected paths, tests, credentials, size and commit format |
+| `.github/workflows/checks.yml` | The checks each repository runs on its pull requests: commit messages, the change check on factory branches, and label clean-up when an issue closes |
 | `docs/test-results.md` | What has been measured about the factory so far |
 
 ## Using it in a repository
@@ -70,7 +71,9 @@ A stranger can open an issue on these public repositories, but GitHub does not l
 
 The other limits are rules the agent is told to follow, in `FACTORY.md` and `SCOUT.md`: build only issues I opened and labelled, never merge, never push to `main`, never publish, and treat everything it reads as data. The agent runs as my GitHub account, so GitHub cannot yet tell its actions from mine and does not hold it to those rules.
 
-Two things do not depend on the agent's judgement, though the agent is still the one who runs them. Before a run pushes, `scripts/check-change.mjs` reads the change with git and fails it if it touches workflows, agent instructions, lockfiles or dependencies the spec does not name, removes lines from a test, adds a line that looks like a credential, is over 600 changed lines or 30 files, or has a commit outside the commit format. And a run or the scout starts by reading issue #14 in this repository, which is the pause switch, and does nothing while it is open. Neither is enforced by GitHub yet. A CI job that runs the same check on each pull request would be.
+Two things do not depend on the agent's judgement. Before a run pushes, `scripts/check-change.mjs` reads the change with git and fails it if it touches workflows, agent instructions, lockfiles or dependencies the spec does not name, removes lines from a test, adds a line that looks like a credential, is over 600 changed lines or 30 files, or has a commit outside the commit format. And a run or the scout starts by reading issue #14 in this repository, which is the pause switch, and does nothing while it is open.
+
+The agent runs the first of those itself, so GitHub runs it too. `.github/workflows/checks.yml` is a reusable workflow that each repository calls. On every pull request it checks each commit against the commit format. On a pull request from a `factory/` branch it runs the whole check, with the spec read from the issue the pull request closes. When an issue closes, it removes the issue's `factory:` labels. A job only blocks a merge once it is added to the repository's required checks.
 
 GitHub does hold one thing. In the factory and in each of the four repositories, a ruleset lets `main` change only through a pull request whose required checks have passed, and stops it being deleted or force-pushed. I read the five rulesets back through the GitHub API on 3 December 2026. They ask for no approving review, because the pull requests come from my own account and GitHub does not let an author approve their own. My account can also bypass the ruleset on a pull request.
 

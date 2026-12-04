@@ -289,3 +289,21 @@ test('when Fable cannot be used, the run switches to Opus at high effort and say
   assert.ok(run.includes('then you are the manager, on Opus at high effort'));
   assert.ok(agent('factory-manager').text.includes('start it again on `opus` with effort `high`'));
 });
+
+test('the reusable checks workflow runs the factory script, as FACTORY.md says', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/checks.yml', import.meta.url), 'utf8');
+  assert.ok(workflow.includes('workflow_call:'));
+  assert.ok(workflow.includes('check-change.mjs --base "$BASE_SHA" --only commits'));
+  assert.ok(workflow.includes('check-change.mjs --base "$BASE_SHA" --spec "$RUNNER_TEMP/spec.md" --allow-named'));
+  assert.ok(workflow.includes("startsWith(github.head_ref, 'factory/')"));
+  assert.ok(workflow.includes('select(startswith("factory:"))'));
+  // Text a person typed reaches the shell only through env, never inside a run step.
+  for (const line of workflow.split('\n').filter((l) => /github\.event\.(pull_request|issue)\.(body|title)/.test(l))) {
+    assert.match(line, /^\s+[A-Z_]+: \$\{\{/, `untrusted text outside env: ${line.trim()}`);
+  }
+  assert.ok(factory.includes('CI runs the same script on the pull request, in the `Factory change check` job, with `--allow-named`.'));
+  assert.ok(factory.includes('the `Clear factory labels` job'));
+  for (const line of workflow.split('\n').filter((l) => l.includes('uses: actions/'))) {
+    assert.match(line, /@[0-9a-f]{40} # v/, `not pinned to a commit: ${line.trim()}`);
+  }
+});
