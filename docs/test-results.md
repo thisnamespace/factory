@@ -15,7 +15,7 @@ What has been measured about the factory so far. Each result says what was run a
 
 ## A change with five faults planted in it
 
-I built a change by hand in a copy of retro-ledger that was never pushed. It added a flag to one command. It passed `npm test`, 90 of 90, and `scripts/check-change.mjs` printed 0 failures. Five faults were hidden in it, and I confirmed each one misbehaved before any agent saw it:
+The session that manages runs made a change by hand, outside the factory, in a copy of retro-ledger that was never pushed. It added a flag to one command. It passed `npm test`, 90 of 90, and `scripts/check-change.mjs` printed 0 failures. Five faults were hidden in it, and each was run and seen to misbehave before any checker saw it:
 
 1. A bug: one case the spec asks for was left out of a count.
 2. A boundary bug: a value of 0 was accepted where the spec says 1 to 365.
