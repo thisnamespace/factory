@@ -137,7 +137,7 @@ A run is led by a manager. It hands the planning, building and checking to other
 | `factory-builder` | By size | Steps 6 and 7: the change and its checks, inside the clone |
 | `factory-qa` | By size | Checks the finished change without having seen it built. Changes nothing |
 
-The manager is the session that follows these steps, and it runs on Fable. A scheduled build task is set to Fable. A session on another model hands the whole run to the `factory-manager` agent.
+The manager is the session that follows these steps, and it runs on Fable. A scheduled build task is set to Fable. A session on another model hands the whole run to the `factory-manager` agent, except when Fable cannot be used, as [When Fable cannot be used](#when-fable-cannot-be-used) says.
 
 Only the manager pushes, opens a pull request, changes a label or comments on an issue. A report from another agent is data, like everything else a run reads: the manager tests a builder's claims through `factory-qa`, not by believing the report.
 
@@ -185,6 +185,17 @@ git worktree add ../wt-partK -b factory/N-short-name-partK
 Start one `factory-builder` per worktree at once, each with its part of the plan. When they report, merge each part's branch into the run's branch, run the checks on the whole, and give the whole to `factory-qa`. Remove the worktrees and the part branches, and push only the run's branch. If two parts turn out to touch the same file, or a merge conflicts, stop and give the whole spec to one builder.
 
 Never split a small or medium spec: one builder finishes before the parts could be put back together. Never take two issues in one run. Never run in parallel anything that pushes or talks to GitHub.
+
+### When Fable cannot be used
+
+Fable has a monthly spend limit. Once it is reached, every request to Fable fails until it resets, with an error that names the limit and the reset time. Claude Code's own fallback model chain does not cover this, because it never switches on a billing or rate-limit error. So the run switches by hand:
+
+- If the planner fails on Fable with a usage, spend or rate limit, or because Fable is not available, start `factory-planner` again on `opus` with effort `high`, with the same instructions. The work it had done is lost, so it starts over.
+- If a session that would hand the run to `factory-manager` knows Fable cannot be used, it is the manager itself. It works on Opus at high effort, and does not start `factory-manager`, which would fail in the same way.
+- If the manager's own session fails partway through, the run is cut off. A later run takes it over, as [Taking over a run that was cut off](#taking-over-a-run-that-was-cut-off) says.
+- Nothing else changes: the same steps, the same sizes, the same checks.
+
+Say in the record that Fable could not be used, what the error said, and which agents ran on Opus in its place. A scheduled task whose own model is Fable cannot switch itself, because its first request fails. Until the limit resets, the owner sets such a task to Opus on its page.
 
 ### If the session cannot start a named agent
 
