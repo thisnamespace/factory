@@ -13,7 +13,8 @@ const spec = read('templates/ISSUE_TEMPLATE/spec.yml');
 const prTemplate = read('templates/pull_request_template.md');
 const labelsScript = read('scripts/labels.sh');
 const scout = read('SCOUT.md');
-const skills = ['factory-run', 'factory-spec', 'factory-scout'].map((name) => [name, read(`.claude/skills/${name}/SKILL.md`)]);
+const review = read('REVIEW.md');
+const skills = ['factory-run', 'factory-spec', 'factory-scout', 'factory-review'].map((name) => [name, read(`.claude/skills/${name}/SKILL.md`)]);
 
 // Labels the script creates: lines of the form "name|colour|description".
 const scriptLabels = [...labelsScript.matchAll(/^\s*"([^"|]+)\|([0-9a-f]{6})\|[^"]+"$/gm)].map((m) => m[1]);
@@ -306,4 +307,21 @@ test('the reusable checks workflow runs the factory script, as FACTORY.md says',
   for (const line of workflow.split('\n').filter((l) => l.includes('uses: actions/'))) {
     assert.match(line, /@[0-9a-f]{40} # v/, `not pinned to a commit: ${line.trim()}`);
   }
+});
+
+test('the weekly review only raises issues, never approves, and runs on the most capable model', () => {
+  assert.ok(review.includes('Never add `factory:ready`, open a pull request, push a branch, change code'));
+  assert.ok(review.includes('Fable, or Opus at high effort when Fable cannot be used'));
+  assert.ok(review.includes('gh api repos/thisnamespace/factory/issues/14 --jq .state'), 'the review must honour the pause switch');
+  assert.ok(review.includes('At most two new issues a repository and ten in all'));
+  assert.ok(review.includes('Do not raise again anything the owner closed as not planned'));
+  assert.ok(review.includes('Every finding names its evidence'));
+  assert.ok(review.includes("-f 'labels[]=factory:proposed'"));
+  assert.ok(!/factory:ready'\]/.test(review), 'the review must never set factory:ready');
+  for (const repo of ['retro-ledger', 'retro-ledger-vscode', 'thisnamespace.com', 'ScrollObserver']) {
+    assert.ok(factory.includes(repo) && review.includes(repo), `${repo} must be in both FACTORY.md and REVIEW.md`);
+  }
+  const command = skills.find(([n]) => n === 'factory-review')[1];
+  assert.ok(command.includes('REVIEW.md') && command.includes('dry-run'));
+  assert.ok(command.includes('`opus` at effort `high`'));
 });
