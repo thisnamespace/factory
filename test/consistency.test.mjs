@@ -325,3 +325,13 @@ test('the weekly review only raises issues, never approves, and runs on the most
   assert.ok(command.includes('REVIEW.md') && command.includes('dry-run'));
   assert.ok(command.includes('`opus` at effort `high`'));
 });
+
+test('an issue the agent opened counts only once the owner has labelled it', () => {
+  const trust = factory.slice(factory.indexOf('## Trust'), factory.indexOf('## Labels'));
+  assert.ok(trust.includes('opened by the owner (`thisnamespace`) or by the agent account (`thisnamespace-agent`)'));
+  assert.ok(trust.includes('or if the second is not `thisnamespace`'), 'only the owner may approve');
+  assert.ok(trust.includes('An issue the agent opened still needs the owner\'s label.'), 'a hand run must not skip the label for the agent\'s issues');
+  const checks = read('.github/workflows/checks.yml');
+  assert.ok(checks.includes('AGENT: thisnamespace-agent'), 'CI must name the same agent account');
+  assert.ok(checks.includes('grep -cx "$OWNER"'), 'CI must check the owner added the label');
+});
