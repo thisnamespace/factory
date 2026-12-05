@@ -50,7 +50,7 @@ For each repository, list the open issues, and the issues closed as not planned 
 
 ```sh
 gh api 'repos/thisnamespace/REPO/issues?state=open&per_page=100' --jq '[.[] | select(.pull_request | not) | {number, title}]'
-gh api 'repos/thisnamespace/REPO/issues?state=closed&per_page=100' --jq '[.[] | select(.pull_request | not and .state_reason == "not_planned") | {number, title, closed_at}]'
+gh api 'repos/thisnamespace/REPO/issues?state=closed&per_page=100' --jq '[.[] | select((.pull_request | not) and .state_reason == "not_planned") | {number, title, closed_at}]'
 ```
 
 Do not raise anything an open issue already covers. Do not raise again anything the owner closed as not planned in that time: that was a no.
