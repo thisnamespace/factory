@@ -81,14 +81,16 @@ jobs:
         with:
           node-version: 22
       # The description starts with "Closes #N", as step 9 of FACTORY.md says.
-      # The spec only counts if the owner opened the issue, as the Trust
-      # section says.
+      # The spec only counts if the owner opened the issue, or the agent
+      # opened it and the owner added factory:ready or factory:rework, as the
+      # Trust section says.
       - name: Read the spec from the issue the pull request closes
         env:
           GH_TOKEN: ${{ github.token }}
           PR_BODY: ${{ github.event.pull_request.body }}
           REPO: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
+          AGENT: thisnamespace-agent
         run: |
           number=$(printf '%s\n' "$PR_BODY" | tr -d '\r' | sed -n 's/^Closes #\([0-9][0-9]*\)$/\1/p' | head -n 1)
           if [ -z "$number" ]; then
@@ -96,8 +98,16 @@ jobs:
             exit 1
           fi
           author=$(gh api "repos/$REPO/issues/$number" --jq .user.login)
-          if [ "$author" != "$OWNER" ]; then
-            echo "::error::Issue #$number was opened by $author, not $OWNER, so it is not a spec a run may take."
+          if [ "$author" = "$AGENT" ]; then
+            approved=$(gh api "repos/$REPO/issues/$number/timeline" --paginate \
+              --jq '.[] | select(.event == "labeled" and (.label.name == "factory:ready" or .label.name == "factory:rework")) | .actor.login' |
+              grep -cx "$OWNER" || true)
+            if [ "$approved" -eq 0 ]; then
+              echo "::error::Issue #$number was opened by $AGENT and $OWNER has not added factory:ready or factory:rework, so it is not a spec a run may take."
+              exit 1
+            fi
+          elif [ "$author" != "$OWNER" ]; then
+            echo "::error::Issue #$number was opened by $author, not $OWNER or $AGENT, so it is not a spec a run may take."
             exit 1
           fi
           gh api "repos/$REPO/issues/$number" --jq .body > "$RUNNER_TEMP/spec.md"
