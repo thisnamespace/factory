@@ -17,7 +17,7 @@ The point is to test, in public, whether a leader who writes good briefs and rev
 4. If I ask for changes, I add `factory:rework` and the next run makes them. Two rounds at most.
 5. If the spec has a gap, the run asks one question on the issue, sets `factory:blocked` and stops.
 
-[FACTORY.md](FACTORY.md) has every step and limit a build run follows, and [SCOUT.md](SCOUT.md) the same for the scout.
+[FACTORY.md](FACTORY.md) has every step and limit a build run follows, [SCOUT.md](SCOUT.md) the same for the scout, and [REVIEW.md](REVIEW.md) for the weekly review.
 
 ## Commands
 
@@ -27,6 +27,7 @@ In a Claude Code session that includes this repository:
 | --- | --- |
 | `/factory-spec REPO: idea` | Writes the idea up as a spec, shows it to me, and opens it as `factory:proposed` |
 | `/factory-scout` | Runs the scout now: writes up drafts and proposes found work |
+| `/factory-review` | Reviews every repository and raises findings as issues; `dry-run` writes nothing |
 | `/factory-run` | Builds the next ready spec now. `/factory-run OWNER/REPO#N` builds that issue as a hand run |
 
 The scheduled runs do the same on their own: the scout on Fridays, builds on Saturdays and Wednesdays.
@@ -37,6 +38,7 @@ The scheduled runs do the same on their own: the scout on Fridays, builds on Sat
 | --- | --- |
 | `FACTORY.md` | The steps a build run follows, its limits, what it trusts, and the house rules every change must meet: security, accessibility, backwards compatibility and performance |
 | `SCOUT.md` | The steps the scout follows to write and propose specs |
+| `REVIEW.md` | The weekly review: what it reads, what it raises and where, on the most capable model available |
 | `.claude/skills/` | The three commands |
 | `.claude/agents/` | The manager, planner, builder and QA agents, each with its model |
 | `templates/ISSUE_TEMPLATE/spec.yml` | The spec form: habit, outcome, checks, what it reads and writes, what is out of scope, whether the site needs a page |
