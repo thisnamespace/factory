@@ -38,7 +38,9 @@ Do every read below, write nothing, and report each issue you would open in full
 | Repository | Findings become |
 | --- | --- |
 | retro-ledger, retro-ledger-vscode, thisnamespace.com, ScrollObserver | specs labelled `factory:proposed` |
-| factory, siteloot, panelandpaint, leapwell, humanise, umami-expo | issues labelled `review` |
+| factory, siteloot, panelandpaint, leapwell, humanise, and `nintyboy/umami-expo` | issues labelled `review` |
+
+All are under `thisnamespace` except umami-expo, which is `nintyboy/umami-expo`. Use that owner in its commands in place of `thisnamespace`.
 
 If a repository cannot be cloned or read in the session, say so in the summary and go on with the rest.
 
