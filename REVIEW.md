@@ -20,6 +20,7 @@ The trust rules, the REST-only rule and the [house rules](FACTORY.md#house-rules
 - Every finding names its evidence: "Ran" with the command and what it printed, or "Read" with the file and line. Leave out anything without evidence.
 - Keep employer details, team sizes and client names out of every issue. Name a client's repository only by its repository name.
 - Write with the humanise skill: British English, no em dashes, no claim you did not check.
+- End each issue, and the summary, with the mention [Telling the owner](FACTORY.md#telling-the-owner) gives, so the owner hears about it.
 
 ## Before you start
 

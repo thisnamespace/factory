@@ -335,3 +335,14 @@ test('an issue the agent opened counts only once the owner has labelled it', () 
   assert.ok(checks.includes('AGENT: thisnamespace-agent'), 'CI must name the same agent account');
   assert.ok(checks.includes('grep -cx "$OWNER"'), 'CI must check the owner added the label');
 });
+
+test('everything that needs the owner mentions them when it is created', () => {
+  const telling = factory.slice(factory.indexOf('### Telling the owner'), factory.indexOf('### Commits'));
+  for (const line of ['`@thisnamespace ready for review.`', '`@thisnamespace this needs you.`', '`@thisnamespace proposed for review.`']) {
+    assert.ok(telling.includes(line), `missing ${line}`);
+  }
+  assert.ok(telling.includes('does not notify anyone about a mention added later'));
+  assert.ok(factory.includes('its last line mentions the owner, as [Telling the owner](#telling-the-owner) says'));
+  assert.ok(read('SCOUT.md').includes('[Telling the owner](FACTORY.md#telling-the-owner)'));
+  assert.ok(read('REVIEW.md').includes('[Telling the owner](FACTORY.md#telling-the-owner)'));
+});

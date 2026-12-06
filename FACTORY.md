@@ -80,6 +80,16 @@ These apply to every change, whatever the spec asks for. Each repository's `AGEN
 - Prose for people goes through the humanise skill: British English, no em dashes, no claim you did not check.
 - Keep employer details, team sizes and client names out of code, docs, commits, issues and pull requests. These repositories are public.
 
+### Telling the owner
+
+The runs, the scout and the weekly review post as `thisnamespace-agent`, and GitHub only tells the owner about what mentions them. So whatever needs the owner ends with a last line that mentions `@thisnamespace` and says what is wanted:
+
+- A pull request description, after the record: `@thisnamespace ready for review.`
+- A comment that asks a question or explains `factory:blocked`: `@thisnamespace this needs you.`
+- An issue the scout or the review opens: `@thisnamespace proposed for review.` The summary issue ends `@thisnamespace this week's review.`
+
+Put the mention in when the issue, pull request or comment is created. GitHub does not notify anyone about a mention added later by an edit. Do not mention the owner anywhere else, such as in a claim comment.
+
 ### Commits
 
 Each commit subject follows [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), the format Commitizen writes, so a changelog can be built from the history:
@@ -292,7 +302,7 @@ Start a general-purpose agent in its place, pass it the model from the table, an
    gh api repos/OWNER/REPO/issues/PR/labels -f 'labels[]=factory'
    ```
 
-   The description starts with `Closes #N` and ends with the [record](#the-record). If the spec's Site page field says yes, say in the description that the site needs a page for this change and that this pull request does not add it. The owner decides when to write that spec.
+   The description starts with `Closes #N`, then the [record](#the-record), and its last line mentions the owner, as [Telling the owner](#telling-the-owner) says. If the spec's Site page field says yes, say in the description that the site needs a page for this change and that this pull request does not add it. The owner decides when to write that spec.
 
 10. Wait for CI on the last commit you pushed:
 
@@ -339,7 +349,7 @@ A session can stop part of the way through a run and start again with no memory 
 
 ## Asking a question
 
-When the spec is unclear, ask one question as a comment on the issue, swap the label for `factory:blocked`, and end the run. Ask the question that would unblock the most. Do not guess and build anyway.
+When the spec is unclear, ask one question as a comment on the issue, ending with the mention [Telling the owner](#telling-the-owner) gives, swap the label for `factory:blocked`, and end the run. Ask the question that would unblock the most. Do not guess and build anyway.
 
 ## Limits
 

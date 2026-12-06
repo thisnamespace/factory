@@ -19,6 +19,7 @@ The [house rules](FACTORY.md#house-rules) in FACTORY.md apply to every spec the 
 - Do not propose work that breaks one of them unless the owner's draft asks for it in so many words. Then say so in the Outcome.
 - Write specs, comments and reports with the humanise skill: British English, no em dashes, no claim you did not check.
 - Keep employer details, team sizes and client names out of every issue and comment. These repositories are public.
+- End each proposal, and each question on a draft, with the mention [Telling the owner](FACTORY.md#telling-the-owner) gives.
 
 ## Before you start
 
