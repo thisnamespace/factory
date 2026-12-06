@@ -362,3 +362,10 @@ test('the review splits the repositories, reads code, and ranks code defects abo
   }
   assert.ok(review.includes('reaches only development tools'), 'dev-only audit findings must rank last');
 });
+
+test('the change check, FACTORY.md and SCOUT.md agree on which parts of a spec allow a path', () => {
+  assert.ok(factory.includes('names under Outcome or Reads, writes and sends'));
+  assert.ok(factory.includes('names only under Checks or Out of scope'));
+  assert.ok(read('SCOUT.md').includes('ignores a file named only under Checks or Out of scope'));
+  assert.ok(read('scripts/check-change.mjs').includes("const ASKING = new Set(['outcome', 'reads, writes and sends']);"));
+});

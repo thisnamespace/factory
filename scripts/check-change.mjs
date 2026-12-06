@@ -123,13 +123,33 @@ function* addedLines(diff) {
   }
 }
 
+// Only these parts of a spec ask for a change. Specs also name files under
+// Checks, Out of scope and the draft to say they must stay as they are, so a
+// path named only there is not allowed. Headings inside code blocks are skipped.
+const ASKING = new Set(['outcome', 'reads, writes and sends']);
+
+export function askedFor(specText) {
+  if (specText === null) return null;
+  const kept = [];
+  let keep = false;
+  let fenced = false;
+  for (const line of specText.split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    const heading = fenced ? null : line.match(/^#{1,6}\s+(.+?)\s*$/);
+    if (heading) keep = ASKING.has(heading[1].toLowerCase());
+    else if (keep) kept.push(line);
+  }
+  return kept.join('\n');
+}
+
 function checkAllowList(allow, specText) {
   const failures = [];
+  const asked = askedFor(specText);
   for (const entry of allow) {
     if (specText === null) {
       failures.push({ code: 'allow-without-spec', path: entry, detail: 'an allowed path needs --spec, so it can be checked against the spec' });
-    } else if (!specText.includes(entry)) {
-      failures.push({ code: 'allow-not-in-spec', path: entry, detail: 'the spec does not name this path' });
+    } else if (!asked.includes(entry)) {
+      failures.push({ code: 'allow-not-in-spec', path: entry, detail: 'the spec does not name this path under Outcome or Reads, writes and sends' });
     }
   }
   return failures;
@@ -232,10 +252,12 @@ function checkCommits(repo, base) {
 }
 
 // The protected paths and test files the change touches whose names appear
-// in the spec. These are exactly the paths a run may pass with --allow.
+// under the spec's Outcome or Reads, writes and sends. These are exactly the
+// paths a run may pass with --allow.
 export function namedPaths(files, specText) {
   if (specText === null) return [];
-  return [...files.keys()].filter((path) => (protectedReason(path) || isTest(path) || path.split('/').at(-1) === 'package.json') && specText.includes(path));
+  const asked = askedFor(specText);
+  return [...files.keys()].filter((path) => (protectedReason(path) || isTest(path) || path.split('/').at(-1) === 'package.json') && asked.includes(path));
 }
 
 export function checkChange({ repo = '.', base = 'main', specText = null, allow = [], allowNamed = false, only = null } = {}) {

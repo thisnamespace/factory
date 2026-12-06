@@ -6,7 +6,10 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { checkChange, git, main, isTest, protectedReason, TYPES, MAX_LINES, MAX_FILES } from '../scripts/check-change.mjs';
+import { checkChange, git, main, isTest, protectedReason, askedFor, TYPES, MAX_LINES, MAX_FILES } from '../scripts/check-change.mjs';
+
+// A spec whose Outcome holds the text, as the issue template writes it.
+const outcome = (text) => `### Outcome\n\n${text}\n`;
 
 const made = [];
 after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
@@ -59,13 +62,13 @@ test('a protected path fails unless the spec names it', () => {
   assert.deepEqual(codes(check(files)), ['protected-path']);
   const allow = ['.github/workflows/ci.yml'];
   assert.deepEqual(codes(check(files, {}, { allow })), ['allow-without-spec']);
-  assert.deepEqual(codes(check(files, {}, { allow, specText: 'Change the README.' })), ['allow-not-in-spec']);
-  assert.deepEqual(codes(check(files, {}, { allow, specText: 'Add `.github/workflows/ci.yml`.' })), []);
+  assert.deepEqual(codes(check(files, {}, { allow, specText: outcome('Change the README.') })), ['allow-not-in-spec']);
+  assert.deepEqual(codes(check(files, {}, { allow, specText: outcome('Add `.github/workflows/ci.yml`.') })), []);
 });
 
 test('an allowed folder covers the files under it, and only those', () => {
   const files = { '.github/workflows/ci.yml': 'name: CI\n', '.claude/settings.json': '{}\n' };
-  const result = check(files, {}, { allow: ['.github/'], specText: 'Anything under .github/ may change.' });
+  const result = check(files, {}, { allow: ['.github/'], specText: outcome('Anything under .github/ may change.') });
   assert.deepEqual(result.failures.map((failure) => failure.path), ['.claude/settings.json']);
 });
 
@@ -89,7 +92,7 @@ test('package.json may change its version but not its dependencies or scripts', 
   assert.deepEqual(codes(check({ 'package.json': 'not json\n' })), ['package-json']);
   assert.deepEqual(codes(check({ 'package.json': null })), ['package-json']);
   assert.deepEqual(codes(check({ 'tools/package.json': pkg({ devDependencies: { a: '1' } }) })), ['package-json']);
-  const named = { allow: ['package.json'], specText: 'Add left to package.json.' };
+  const named = { allow: ['package.json'], specText: outcome('Add left to package.json.') };
   assert.deepEqual(codes(check({ 'package.json': pkg({ dependencies: { left: '1.0.0' } }) }, {}, named)), []);
 });
 
@@ -104,7 +107,7 @@ test('a test file may gain lines but not lose them or be deleted', () => {
   assert.deepEqual(codes(removed), ['test-lines-removed']);
   assert.match(removed.failures[0].detail, /^2 lines removed/);
   assert.deepEqual(codes(check({ 'test/index.test.js': null })), ['test-deleted']);
-  const named = { allow: ['test/index.test.js'], specText: 'Rewrite test/index.test.js for the new format.' };
+  const named = { allow: ['test/index.test.js'], specText: outcome('Rewrite test/index.test.js for the new format.') };
   assert.deepEqual(codes(check({ 'test/index.test.js': null }, {}, named)), []);
 });
 
@@ -201,7 +204,7 @@ test('the command prints each failure and exits 0, 1 or 2', () => {
   assert.equal(JSON.parse(json).failures.length, 2);
 
   const specFile = join(bad, 'spec.md');
-  writeFileSync(specFile, 'Rewrite AGENTS.md.\n');
+  writeFileSync(specFile, outcome('Rewrite AGENTS.md.'));
   assert.match(run(['--repo', bad, '--spec', specFile, '--allow', 'AGENTS.md'])[1], /^check-change: 1 failures/m);
 
   assert.equal(run(['--nonsense'])[0], 2);
@@ -212,7 +215,7 @@ test('the command prints each failure and exits 0, 1 or 2', () => {
 
 test('--allow-named allows the protected paths and tests the spec names, and only those', () => {
   const files = { '.github/workflows/ci.yml': 'name: CI\n', 'test/index.test.js': null, 'AGENTS.md': 'new\n' };
-  const specText = 'Change `.github/workflows/ci.yml` and remove test/index.test.js.';
+  const specText = outcome('Change `.github/workflows/ci.yml` and remove test/index.test.js.');
   const result = check(files, {}, { specText, allowNamed: true });
   assert.deepEqual(result.allowed.sort(), ['.github/workflows/ci.yml', 'test/index.test.js']);
   assert.deepEqual(result.failures.map((f) => [f.code, f.path]), [['protected-path', 'AGENTS.md']]);
@@ -235,9 +238,34 @@ test('--only commits checks the messages and ignores everything else', () => {
 test('the command prints what --allow-named allowed', () => {
   const repo = change({ 'tests/a.spec.ts': null }, { base: { 'tests/a.spec.ts': '// a\n' } });
   const specFile = join(repo, '..', `spec-${made.length}.md`);
-  writeFileSync(specFile, 'Delete tests/a.spec.ts.\n');
+  writeFileSync(specFile, outcome('Delete tests/a.spec.ts.'));
   made.push(specFile);
   const lines = [];
   assert.equal(main(['--repo', repo, '--spec', specFile, '--allow-named'], (text) => lines.push(text)), 0);
   assert.match(lines.join(''), /^allowed: tests\/a\.spec\.ts$/m);
+});
+
+test('a path named only under Out of scope, Checks or the draft is not allowed', () => {
+  const files = { 'AGENTS.md': 'new\n', 'test/privacy.test.mjs': 'a\n', 'bun.lock': 'x\n' };
+  const base = { 'test/privacy.test.mjs': 'a\nb\nc\nd\n' };
+  const specText = [
+    '### Found by the weekly review', '', 'Read AGENTS.md line 3.', '',
+    '### Outcome', '', 'The README says what the flag does.', '',
+    '### Checks', '', '```sh', '# test/privacy.test.mjs must pass unchanged', 'git diff main -- test/privacy.test.mjs', '```', '',
+    '### Reads, writes and sends', '', 'Changes `bun.lock` only.', '',
+    '### Out of scope', '', 'Leave AGENTS.md alone. test/privacy.test.mjs must pass unchanged.', '',
+  ].join('\n');
+  const result = check(files, { base }, { specText, allowNamed: true });
+  assert.deepEqual(result.allowed, ['bun.lock']);
+  assert.deepEqual(result.failures.map((f) => [f.code, f.path]).sort(), [['protected-path', 'AGENTS.md'], ['test-lines-removed', 'test/privacy.test.mjs']]);
+  assert.deepEqual(codes(check(files, { base }, { specText, allow: ['AGENTS.md'] })).filter((c) => c.startsWith('allow')), ['allow-not-in-spec']);
+});
+
+test('askedFor keeps only Outcome and Reads, writes and sends, and skips headings in code blocks', () => {
+  const spec = '### Outcome\n\n```sh\n# a comment\nrun a.txt\n```\nafter\n### Out of scope\n\nb.txt\n### Reads, writes and sends\nc.txt\n';
+  const asked = askedFor(spec);
+  assert.ok(asked.includes('a.txt') && asked.includes('after') && asked.includes('c.txt'));
+  assert.ok(!asked.includes('b.txt'));
+  assert.equal(askedFor('No headings at all, so nothing is asked for: AGENTS.md'), '');
+  assert.equal(askedFor(null), null);
 });
