@@ -55,7 +55,7 @@ For each draft:
    - Habit: the leadership habit the change shows, in one sentence.
    - Outcome: what exists when the work is done, specific enough to check.
    - Checks: commands a run can execute, and what each should print. Include the repository's test command.
-   - Reads, writes and sends: the files it changes and anything it sends over the network.
+   - Reads, writes and sends: the files it changes and anything it sends over the network. Name every protected file or test file the change needs here or in the Outcome: the change check allows only those, and ignores a file named only under Checks or Out of scope.
    - Out of scope: what the run must leave alone. When in doubt, leave more out.
    - Site page: "No" unless the idea is about the site.
 3. Give the issue a title, `Spec: ` followed by a few words that name the change.
