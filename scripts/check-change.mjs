@@ -52,7 +52,11 @@ const SECRETS = [
   ['a SonarQube token', /sq[apu]_[a-f0-9]{40}/],
 ];
 
-const SUBJECT = new RegExp(String.raw`^(${TYPES.join('|')})(\([a-z0-9][a-z0-9._/-]*\))?(!)?: (?![a-z])\S`);
+// The subject starts with a capital, as FACTORY.md says, unless the
+// repository's own rule asks for lower case, as siteloot's commitlint does.
+export const SUBJECT_CASES = ['capital', 'lower'];
+const subjectPattern = (subjectCase) =>
+  new RegExp(String.raw`^(${TYPES.join('|')})(\([a-z0-9][a-z0-9._/-]*\))?(!)?: ${subjectCase === 'lower' ? '(?![A-Z])' : '(?![a-z])'}\S`);
 
 export function protectedReason(path) {
   const parts = path.split('/');
@@ -213,11 +217,11 @@ function checkAddedLines(repo, range) {
   return failures;
 }
 
-function checkSubject(hash, subject, body) {
+function checkSubject(hash, subject, body, subjectCase) {
   const failures = [];
   const fail = (code, detail) => failures.push({ code, path: hash.slice(0, 7), detail });
-  const match = SUBJECT.exec(subject);
-  if (!match) fail('commit-subject', `"${subject}" is not type(scope): Subject`);
+  const match = subjectPattern(subjectCase).exec(subject);
+  if (!match) fail('commit-subject', `"${subject}" is not type(scope): ${subjectCase === 'lower' ? 'subject' : 'Subject'}`);
   if (subject.length > MAX_SUBJECT) fail('commit-subject', `the subject is ${subject.length} characters; the limit is ${MAX_SUBJECT}`);
   if (subject.endsWith('.')) fail('commit-subject', 'the subject ends with a full stop');
   if (match?.[3] && !/^BREAKING CHANGE: \S/m.test(body)) fail('commit-breaking', 'a subject with ! needs a BREAKING CHANGE: footer');
@@ -238,7 +242,7 @@ function checkDecisions(hash, body, trailers) {
   return failures;
 }
 
-function checkCommits(repo, base) {
+function checkCommits(repo, base, subjectCase) {
   const format = '%H%x00%s%x00%B%x00%(trailers:key=Human-Decision,key=Agent-Decision,only,unfold)%x1e';
   const commits = git(repo, ['log', '--no-merges', `--format=${format}`, `${base}..HEAD`])
     .split('\x1e').map((entry) => entry.replace(/^\n/, '')).filter((entry) => entry !== '');
@@ -246,7 +250,7 @@ function checkCommits(repo, base) {
   const failures = [];
   for (const entry of commits) {
     const [hash, subject, body, trailers] = entry.split('\0');
-    failures.push(...checkSubject(hash, subject, body), ...checkDecisions(hash, body, trailers));
+    failures.push(...checkSubject(hash, subject, body, subjectCase), ...checkDecisions(hash, body, trailers));
   }
   return { failures, count: commits.length };
 }
@@ -260,11 +264,12 @@ export function namedPaths(files, specText) {
   return [...files.keys()].filter((path) => (protectedReason(path) || isTest(path) || path.split('/').at(-1) === 'package.json') && asked.includes(path));
 }
 
-export function checkChange({ repo = '.', base = 'main', specText = null, allow = [], allowNamed = false, only = null } = {}) {
+export function checkChange({ repo = '.', base = 'main', specText = null, allow = [], allowNamed = false, only = null, subjectCase = 'capital' } = {}) {
+  if (!SUBJECT_CASES.includes(subjectCase)) throw new Error(`--subject-case must be ${SUBJECT_CASES.join(' or ')}`);
   const mergeBase = git(repo, ['merge-base', base, 'HEAD']).trim();
   const branch = git(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).trim();
   const range = `${mergeBase}..HEAD`;
-  const commits = checkCommits(repo, base);
+  const commits = checkCommits(repo, base, subjectCase);
   if (only === 'commits') return { failures: commits.failures, stats: { commits: commits.count } };
   const files = readFiles(repo, range);
   if (allowNamed && specText === null) throw new Error('--allow-named needs --spec');
@@ -281,7 +286,8 @@ export function checkChange({ repo = '.', base = 'main', specText = null, allow 
   return { failures, stats: { files: files.size, lines: size.lines, commits: commits.count }, allowed: allow };
 }
 
-const USAGE = `usage: check-change.mjs [--repo DIR] [--base BRANCH] [--spec FILE] [--allow PATH]... [--allow-named] [--only commits] [--json]
+const USAGE = `usage: check-change.mjs [--repo DIR] [--base BRANCH] [--spec FILE] [--allow PATH]... [--allow-named] [--only commits]
+                       [--subject-case capital|lower] [--json]
 
   --repo DIR     the clone to check (default: the current directory)
   --base BRANCH  the branch the change will merge into (default: main)
@@ -290,12 +296,14 @@ const USAGE = `usage: check-change.mjs [--repo DIR] [--base BRANCH] [--spec FILE
   --allow-named  allow every protected path and test file in the change
                  that the spec names, as if each were given with --allow
   --only commits check the commit messages and nothing else; no spec needed
+  --subject-case capital (default) or lower: how a commit subject starts.
+                 Use lower only where the repository's own rule asks for it
   --json         print the result as JSON
 `;
 
 function parseArgs(argv) {
-  const options = { repo: '.', base: 'main', spec: null, allow: [], allowNamed: false, only: null, json: false };
-  const takesValue = { '--repo': 'repo', '--base': 'base', '--spec': 'spec' };
+  const options = { repo: '.', base: 'main', spec: null, allow: [], allowNamed: false, only: null, subjectCase: 'capital', json: false };
+  const takesValue = { '--repo': 'repo', '--base': 'base', '--spec': 'spec', '--subject-case': 'subjectCase' };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--json') options.json = true;
@@ -317,7 +325,7 @@ export function main(argv, write = (text) => process.stdout.write(text)) {
   let result;
   try {
     const specText = options.spec === null ? null : readFileSync(options.spec, 'utf8');
-    result = checkChange({ repo: options.repo, base: options.base, specText, allow: options.allow, allowNamed: options.allowNamed, only: options.only });
+    result = checkChange({ repo: options.repo, base: options.base, specText, allow: options.allow, allowNamed: options.allowNamed, only: options.only, subjectCase: options.subjectCase });
   } catch (error) {
     write(`check-change: could not run: ${String(error.message).split('\n')[0]}\n`);
     return 2;
