@@ -2,7 +2,7 @@
 # Creates the factory labels in each repository given, or updates them if
 # they exist. Needs the gh CLI, signed in with write access.
 #
-#   scripts/labels.sh thisnamespace/retro-ledger thisnamespace/ScrollObserver
+#   scripts/labels.sh thisnamespace/retro-ledger thisnamespace/siteloot
 set -euo pipefail
 
 if [ "$#" -eq 0 ]; then

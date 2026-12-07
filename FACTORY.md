@@ -6,12 +6,15 @@ Use the REST API for GitHub (`gh api ...`). GraphQL is not available in Claude c
 
 ## Repositories
 
-A run works only in these four:
+A run works only in these five:
 
 - `thisnamespace/retro-ledger`
 - `thisnamespace/retro-ledger-vscode`
 - `thisnamespace/thisnamespace.com`
 - `thisnamespace/ScrollObserver`
+- `thisnamespace/siteloot`
+
+siteloot is private. GitHub's free plan gives a private repository no ruleset, so nothing on GitHub stops a push to its `main`; only these rules do.
 
 The owner is `thisnamespace`. Below, "the owner" means that account and nobody else.
 
@@ -78,7 +81,7 @@ These apply to every change, whatever the spec asks for. Each repository's `AGEN
 ### Writing and privacy
 
 - Prose for people goes through the humanise skill: British English, no em dashes, no claim you did not check.
-- Keep employer details, team sizes and client names out of code, docs, commits, issues and pull requests. These repositories are public.
+- Keep employer details, team sizes and client names out of code, docs, commits, issues and pull requests. Four of these repositories are public, and siteloot's history may be shown in a case study, so the rule covers it too.
 
 ### Telling the owner
 
@@ -106,7 +109,7 @@ type(scope): Subject
 - A breaking change has `!` before the colon and a footer that starts `BREAKING CHANGE:` and says what breaks. The rule under [Backwards compatibility](#backwards-compatibility) still decides whether it may be made at all.
 - The pull request title uses the same format. Merge commits that GitHub writes stay as they are.
 
-Where a repository's own files set a stricter rule, as `commitlint.config.js` does in the site's repository, follow that.
+Where a repository's own files set a stricter rule, as `commitlint.config.js` does in the site's repository, follow that. siteloot's `commitlint.config.js` asks for the opposite case: a lower-case subject, with a scope from its list. There, write the subject in lower case, and run the check in step 9 with `--subject-case lower`, as siteloot's CI does.
 
 #### Who decided
 
@@ -221,7 +224,7 @@ Start a general-purpose agent in its place, pass it the model from the table, an
 
    If it prints anything but `closed`, or the command fails, end the run, change nothing, and say that the factory is paused. A hand run stops too. Read the issue itself, as here. GitHub's issue lists can be several seconds behind.
 
-   Stop if two pull requests labelled `factory` are already open across the four repositories. For each one:
+   Stop if two pull requests labelled `factory` are already open across the five repositories. For each one:
 
    ```sh
    gh api 'repos/OWNER/REPO/issues?state=open&labels=factory&per_page=100' \
@@ -248,7 +251,7 @@ Start a general-purpose agent in its place, pass it the model from the table, an
    - If the claim names this session, or the label is more than two hours old, the run that made it is gone. Take the issue over, as [Taking over a run that was cut off](#taking-over-a-run-that-was-cut-off) says. It is this run's one issue.
    - Otherwise another run may still be building it. Leave it alone and carry on.
 
-   If nothing was cut off, take the oldest eligible `factory:rework` issue across the four repositories. If there is none, take the oldest eligible `factory:ready` issue. If there is neither, end the run and say so.
+   If nothing was cut off, take the oldest eligible `factory:rework` issue across the five repositories. If there is none, take the oldest eligible `factory:ready` issue. If there is neither, end the run and say so.
 
    ```sh
    gh api 'repos/OWNER/REPO/issues?state=open&labels=factory:ready&sort=created&direction=asc&per_page=100' \
@@ -287,6 +290,8 @@ Start a general-purpose agent in its place, pass it the model from the table, an
    gh api repos/OWNER/REPO/issues/N --jq .body > ../spec.md
    node PATH/TO/factory/scripts/check-change.mjs --base main --spec ../spec.md
    ```
+
+   In siteloot, add `--subject-case lower`. See [Commits](#commits).
 
    It fails a change that touches a protected path (anything under `.github/` or `.claude/`, `AGENTS.md`, `CLAUDE.md`, a lockfile, commit hooks, `.npmrc`, or the dependencies and scripts in `package.json`), removes lines from a test or deletes one, adds a line that looks like a credential, is over 600 changed lines or 30 files, or has a commit that breaks [Commits](#commits). Add `--allow PATH` only for a protected path or a test file that the spec names under Outcome or Reads, writes and sends. The script refuses any other path, including one the spec names only under Checks or Out of scope, where specs name files to say they must not change.
 
@@ -360,7 +365,7 @@ When the spec is unclear, ask one question as a comment on the issue, ending wit
 - Only the manager pushes, opens a pull request, changes a label or comments. The planner and `factory-qa` change no files.
 - Do not change anything under `.github/` unless the issue names the file.
 - Do not change repository settings, secrets, branch protection or labels other than the `factory` ones.
-- Work only in the four repositories above.
+- Work only in the five repositories above.
 
 ## The record
 

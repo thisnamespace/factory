@@ -158,6 +158,21 @@ test('commit subjects follow the format in FACTORY.md', () => {
   assert.deepEqual(subject(`feat(core): Add a thing\n\nOne ${String.fromCodePoint(0x2014)} two.`), ['em-dash']);
 });
 
+test('--subject-case lower asks for a lower-case subject, for repositories whose own rule does', () => {
+  const lower = (message) => codes(check({ 'src/two.js': '// two\n' }, { message }, { subjectCase: 'lower' }));
+  assert.deepEqual(lower('feat(server): add invites'), []);
+  assert.deepEqual(lower('fix: 3 fewer queries'), []);
+  assert.deepEqual(lower('feat(server): Add invites'), ['commit-subject']);
+  assert.deepEqual(lower('feat(server): add invites.'), ['commit-subject']);
+  assert.throws(() => check({ 'src/two.js': '// two\n' }, {}, { subjectCase: 'title' }), /--subject-case must be capital or lower/);
+  const repo = change({ 'src/two.js': '// two\n' }, { message: 'feat(server): add invites' });
+  assert.equal(main(['--repo', repo, '--only', 'commits', '--subject-case', 'lower'], () => {}), 0);
+  assert.equal(main(['--repo', repo, '--only', 'commits'], () => {}), 1);
+  const lines = [];
+  assert.equal(main(['--repo', repo, '--only', 'commits', '--subject-case', 'upper'], (text) => lines.push(text)), 2);
+  assert.match(lines.join(''), /could not run: --subject-case must be capital or lower/);
+});
+
 test('the types are the ones FACTORY.md lists', () => {
   const factory = readFileSync(new URL('../FACTORY.md', import.meta.url), 'utf8');
   const line = factory.split('\n').find((text) => text.startsWith('- The type is one of'));

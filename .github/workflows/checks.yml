@@ -7,6 +7,7 @@ name: Factory checks
 #       uses: thisnamespace/factory/.github/workflows/checks.yml@SHA
 #       with:
 #         factory-ref: SHA
+#         subject-case: lower   # only where the repository's own rule asks
 #
 # with the same commit in both places, so the workflow and the script it runs
 # come from one version of this repository. It runs the same
@@ -24,6 +25,11 @@ on:
         description: The commit of thisnamespace/factory whose script to run. Use the same commit as the uses line.
         type: string
         required: true
+      subject-case:
+        description: How a commit subject starts, capital or lower. Lower only where the repository's own commit rule asks for it, as siteloot's does.
+        type: string
+        required: false
+        default: capital
 
 permissions: {}
 
@@ -54,7 +60,8 @@ jobs:
       - name: Check each commit against the Commits rule in FACTORY.md
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node .factory-checks/scripts/check-change.mjs --base "$BASE_SHA" --only commits
+          SUBJECT_CASE: ${{ inputs.subject-case }}
+        run: node .factory-checks/scripts/check-change.mjs --base "$BASE_SHA" --only commits --subject-case "$SUBJECT_CASE"
 
   change:
     name: Factory change check
@@ -115,7 +122,8 @@ jobs:
       - name: Check the change as step 9 of FACTORY.md does
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node .factory-checks/scripts/check-change.mjs --base "$BASE_SHA" --spec "$RUNNER_TEMP/spec.md" --allow-named
+          SUBJECT_CASE: ${{ inputs.subject-case }}
+        run: node .factory-checks/scripts/check-change.mjs --base "$BASE_SHA" --spec "$RUNNER_TEMP/spec.md" --allow-named --subject-case "$SUBJECT_CASE"
 
   labels:
     name: Clear factory labels

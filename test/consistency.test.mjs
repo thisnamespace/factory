@@ -71,7 +71,7 @@ test('the commands in FACTORY.md use only the REST API for GitHub', () => {
   assert.doesNotMatch(commands, /gh api graphql/);
 });
 
-test('FACTORY.md lists the four repositories, and only those', () => {
+test('FACTORY.md lists the five repositories, and only those', () => {
   const section = factory.slice(factory.indexOf('## Repositories'), factory.indexOf('## Trust'));
   const repos = [...section.matchAll(/`(thisnamespace\/[\w.-]+)`/g)].map((m) => m[1]);
   assert.deepEqual(repos, [
@@ -79,6 +79,7 @@ test('FACTORY.md lists the four repositories, and only those', () => {
     'thisnamespace/retro-ledger-vscode',
     'thisnamespace/thisnamespace.com',
     'thisnamespace/ScrollObserver',
+    'thisnamespace/siteloot',
   ]);
 });
 
@@ -294,8 +295,10 @@ test('when Fable cannot be used, the run switches to Opus at high effort and say
 test('the reusable checks workflow runs the factory script, as FACTORY.md says', () => {
   const workflow = readFileSync(new URL('../.github/workflows/checks.yml', import.meta.url), 'utf8');
   assert.ok(workflow.includes('workflow_call:'));
-  assert.ok(workflow.includes('check-change.mjs --base "$BASE_SHA" --only commits'));
-  assert.ok(workflow.includes('check-change.mjs --base "$BASE_SHA" --spec "$RUNNER_TEMP/spec.md" --allow-named'));
+  assert.ok(workflow.includes('check-change.mjs --base "$BASE_SHA" --only commits --subject-case "$SUBJECT_CASE"'));
+  assert.ok(workflow.includes('check-change.mjs --base "$BASE_SHA" --spec "$RUNNER_TEMP/spec.md" --allow-named --subject-case "$SUBJECT_CASE"'));
+  assert.ok(workflow.includes("SUBJECT_CASE: ${{ inputs.subject-case }}"), 'the subject case reaches the shell through env');
+  assert.ok(factory.includes('`--subject-case lower`'), 'FACTORY.md must say when to use --subject-case lower');
   assert.ok(workflow.includes("startsWith(github.head_ref, 'factory/')"));
   assert.ok(workflow.includes('select(startswith("factory:"))'));
   // Text a person typed reaches the shell only through env, never inside a run step.
@@ -318,7 +321,7 @@ test('the weekly review only raises issues, never approves, and runs on the most
   assert.ok(review.includes('Every finding names its evidence'));
   assert.ok(review.includes("-f 'labels[]=factory:proposed'"));
   assert.ok(!/factory:ready'\]/.test(review), 'the review must never set factory:ready');
-  for (const repo of ['retro-ledger', 'retro-ledger-vscode', 'thisnamespace.com', 'ScrollObserver']) {
+  for (const repo of ['retro-ledger', 'retro-ledger-vscode', 'thisnamespace.com', 'ScrollObserver', 'siteloot']) {
     assert.ok(factory.includes(repo) && review.includes(repo), `${repo} must be in both FACTORY.md and REVIEW.md`);
   }
   const command = skills.find(([n]) => n === 'factory-review')[1];
