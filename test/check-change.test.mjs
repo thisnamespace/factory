@@ -158,6 +158,14 @@ test('commit subjects follow the format in FACTORY.md', () => {
   assert.deepEqual(subject(`feat(core): Add a thing\n\nOne ${String.fromCodePoint(0x2014)} two.`), ['em-dash']);
 });
 
+test('--only commits with --allow-named checks the commits and does not crash', () => {
+  const repo = change({ 'src/two.js': '// two\n' }, { message: 'feat(server): Add invites' });
+  const lines = [];
+  assert.equal(main(['--repo', repo, '--only', 'commits', '--allow-named'], (text) => lines.push(text)), 0);
+  assert.doesNotMatch(lines.join(''), /allowed:/);
+  assert.match(lines.join(''), /check-change: 0 failures \(1 commits\)/);
+});
+
 test('--subject-case lower asks for a lower-case subject, for repositories whose own rule does', () => {
   const lower = (message) => codes(check({ 'src/two.js': '// two\n' }, { message }, { subjectCase: 'lower' }));
   assert.deepEqual(lower('feat(server): add invites'), []);
