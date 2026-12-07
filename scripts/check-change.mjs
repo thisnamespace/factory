@@ -338,7 +338,7 @@ export function main(argv, write = (text) => process.stdout.write(text)) {
       write(`FAIL ${failure.code}${where}: ${failure.detail}\n`);
     }
     const { files, lines, commits } = result.stats;
-    if (options.allowNamed) write(`allowed: ${result.allowed.length === 0 ? 'none' : result.allowed.join(', ')}\n`);
+    if (options.allowNamed && result.allowed) write(`allowed: ${result.allowed.length === 0 ? 'none' : result.allowed.join(', ')}\n`);
     const counts = options.only === 'commits' ? `${commits} commits` : `${files} files, ${lines} lines, ${commits} commits`;
     write(`check-change: ${result.failures.length} failures (${counts})\n`);
   }
