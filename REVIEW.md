@@ -2,7 +2,7 @@
 
 Once a week, the review reads each repository and raises what it finds as issues: things to fix, things to improve, and small features worth building. It never changes code. The owner reads the issues and decides.
 
-In the four repositories in [FACTORY.md](FACTORY.md), each finding becomes a spec labelled `factory:proposed`, so the owner can approve it with `factory:ready` and a run can build it. In the other repositories, the factory does not build, so each finding is a plain issue labelled `review`.
+In the five repositories in [FACTORY.md](FACTORY.md), each finding becomes a spec labelled `factory:proposed`, so the owner can approve it with `factory:ready` and a run can build it. In the other repositories, the factory does not build, so each finding is a plain issue labelled `review`.
 
 The owner can also start it at any time with `/factory-review`, or `/factory-review dry-run` to see what it would raise without writing anything.
 
@@ -38,8 +38,8 @@ Do every read below, including [Splitting the work](#splitting-the-work), write 
 
 | Repository | Findings become |
 | --- | --- |
-| retro-ledger, retro-ledger-vscode, thisnamespace.com, ScrollObserver | specs labelled `factory:proposed` |
-| factory, siteloot, panelandpaint, leapwell, humanise, and `nintyboy/umami-expo` | issues labelled `review` |
+| retro-ledger, retro-ledger-vscode, thisnamespace.com, ScrollObserver, siteloot | specs labelled `factory:proposed` |
+| factory, panelandpaint, leapwell, humanise, and `nintyboy/umami-expo` | issues labelled `review` |
 
 All are under `thisnamespace` except umami-expo, which is `nintyboy/umami-expo`. Use that owner in its commands in place of `thisnamespace`.
 
@@ -103,7 +103,7 @@ At most two new issues a repository and ten in all, most important first. If the
 
 Rank by what someone would suffer if it stays as it is. A defect in code that ships, a guard that does not hold, or a release risk comes first. Broken docs, accessibility and performance come next. An audit finding that reaches only development tools, and a stale line in a doc, come last: raise one only when the repository has nothing more important, and otherwise list it under "Also seen".
 
-In the four factory repositories, write each finding as a spec in the format part 1 of [SCOUT.md](SCOUT.md#1-write-up-the-owners-drafts) gives, with `### Found by the weekly review` and the evidence in place of `### Draft`. Title it `Spec: ` and a few words. Do not write a `Size:` line. Open it labelled `factory:proposed`:
+In the five factory repositories, write each finding as a spec in the format part 1 of [SCOUT.md](SCOUT.md#1-write-up-the-owners-drafts) gives, with `### Found by the weekly review` and the evidence in place of `### Draft`. Title it `Spec: ` and a few words. Do not write a `Size:` line. Open it labelled `factory:proposed`:
 
 ```sh
 gh api repos/thisnamespace/REPO/issues -f title='Spec: ...' -F body=@spec.md -f 'labels[]=factory:proposed' --jq .html_url

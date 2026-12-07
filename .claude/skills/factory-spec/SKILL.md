@@ -19,4 +19,4 @@ The owner gives a repository and an idea. Write it up as a spec and open the iss
 
 5. Give the owner the link, and remind them that a run takes it only once they add `factory:ready`.
 
-The repository must be one of the four in `FACTORY.md`. If the idea is for another one, say so and stop.
+The repository must be one of the five in `FACTORY.md`. If the idea is for another one, say so and stop.

@@ -18,7 +18,7 @@ The [house rules](FACTORY.md#house-rules) in FACTORY.md apply to every spec the 
 - Where a change touches security, accessibility, backwards compatibility or performance, put the command that checks it under Checks, and what it must not break under Out of scope.
 - Do not propose work that breaks one of them unless the owner's draft asks for it in so many words. Then say so in the Outcome.
 - Write specs, comments and reports with the humanise skill: British English, no em dashes, no claim you did not check.
-- Keep employer details, team sizes and client names out of every issue and comment. These repositories are public.
+- Keep employer details, team sizes and client names out of every issue and comment. Four of these repositories are public, and siteloot's history may be shown in a case study, so the rule covers it too.
 - End each proposal, and each question on a draft, with the mention [Telling the owner](FACTORY.md#telling-the-owner) gives.
 
 ## Before you start
@@ -73,7 +73,7 @@ Where a draft needs a design choice before it can be specified, the scout may st
 
 ## 2. Find work
 
-Propose at most three new specs in a week, across all four repositories. Count the scout's proposals from the last seven days first; if there are already three, stop.
+Propose at most three new specs in a week, across all five repositories. Count the scout's proposals from the last seven days first; if there are already three, stop.
 
 ```sh
 since=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
@@ -144,7 +144,7 @@ The scout does its reads one repository after another. They are a few API calls 
 - Never add `factory:ready`, open a pull request, push a branch, or change code.
 - Write only issues, comments and the `factory:draft` and `factory:proposed` labels. The one exception is starting the Sonar export workflow, which only reads.
 - Three found proposals a week at most. Drafts from the owner don't count towards it.
-- Work only in the four repositories in FACTORY.md.
+- Work only in the five repositories in FACTORY.md.
 
 ## Report
 

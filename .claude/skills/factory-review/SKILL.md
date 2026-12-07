@@ -1,6 +1,6 @@
 ---
 name: factory-review
-description: Run the weekly review of the repositories now, following REVIEW.md, or a dry run that writes nothing. It raises findings as factory:proposed specs in the four factory repositories and as issues labelled review elsewhere, and posts a weekly summary. Use when the owner asks for a review of the repos or for suggested improvements.
+description: Run the weekly review of the repositories now, following REVIEW.md, or a dry run that writes nothing. It raises findings as factory:proposed specs in the five factory repositories and as issues labelled review elsewhere, and posts a weekly summary. Use when the owner asks for a review of the repos or for suggested improvements.
 argument-hint: "[dry-run]"
 ---
 
