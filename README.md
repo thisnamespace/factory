@@ -36,7 +36,7 @@ The scheduled runs do the same on their own: the scout on Fridays, builds on Sat
 
 | Path | What it is |
 | --- | --- |
-| `FACTORY.md` | The steps a build run follows, its limits, what it trusts, and the house rules every change must meet: security, accessibility, backwards compatibility and performance |
+| `FACTORY.md` | The steps a build run follows, its limits, what it trusts, and the house rules every change must meet: security, accessibility, backwards compatibility and performance, and how a run spends CI minutes |
 | `SCOUT.md` | The steps the scout follows to write and propose specs |
 | `REVIEW.md` | The weekly review: what it reads, what it raises and where, on the most capable model available |
 | `.claude/skills/` | The three commands |

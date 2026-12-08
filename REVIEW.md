@@ -83,6 +83,13 @@ Run each repository's own checks where the session can: its test command, its bu
 5. The repository's own guards. Where code enforces a promise, such as a privacy test, the factory's change check or a trust rule, give it the input a careless or hostile change would. Use real specs, issues or pull requests from the repository as the model for that input.
 6. Interfaces. Check error and not-found states after the scripts have run, not only the served HTML, and check the code against what `AGENTS.md` promises about accessibility.
 7. What ships. Compare the published package or the live build with the default branch, and what the README claims with what the code does.
+8. CI minutes. siteloot, panelandpaint and leapwell are private, so GitHub charges for each minute their jobs run, as [CI minutes](FACTORY.md#ci-minutes) in FACTORY.md says. For each of them, add up the minutes its jobs used in the seven days before the review, each job rounded up to a whole minute, and name the three jobs that used the most. Then read each workflow for work done twice, such as a second job that installs and tests again, for a job that runs on an event that does not need it, such as browser tests on a push to `main`, and for a job with no `timeout-minutes`.
+
+   ```sh
+   gh api "repos/thisnamespace/REPO/actions/runs?created=>=YYYY-MM-DD&per_page=100" --jq '.workflow_runs[].id'
+   gh api repos/thisnamespace/REPO/actions/runs/RUN/jobs \
+     --jq '.jobs[] | select(.conclusion != "skipped") | [.name, (((.completed_at | fromdate) - (.started_at | fromdate)) / 60 | ceil)] | @tsv'
+   ```
 
 A known failure the repository marks as expected, such as `test.fail`, a skipped test or a note in the README, is a finding if no issue tracks it.
 
@@ -91,7 +98,7 @@ Then sort what you found into these, in this order:
 1. Security: secrets in the code or its history, workflows that give tokens to more than they need, unsafe handling of input, files or tokens, and audit findings at high or critical.
 2. Broken or misleading: guards that do not hold, failing CI on the default branch, tests that do not run, docs that describe what the code no longer does.
 3. Accessibility, for anything with an interface.
-4. Performance: bundle and page sizes, slow test suites, with the number measured.
+4. Performance: bundle and page sizes, slow test suites, and CI minutes in a private repository, with the number measured.
 5. Backwards compatibility risks in published packages.
 6. Improvements and small features the README or the code points towards.
 
@@ -117,7 +124,7 @@ gh api repos/thisnamespace/REPO/issues -f title='Review: ...' -F body=@issue.md 
 
 ## 4. Summary
 
-Open one issue in the factory repository titled `Review: week of YYYY-MM-DD`, with the Monday's date, labelled `review`. List every issue opened with a one-line reason, "Also seen" items, each repository with nothing to raise, and each one that could not be read. For a repository with nothing to raise, name the files read and the experiments run, so the owner can see how hard it was looked at. Then close the previous week's summary issue, if it is still open.
+Open one issue in the factory repository titled `Review: week of YYYY-MM-DD`, with the Monday's date, labelled `review`. List every issue opened with a one-line reason, "Also seen" items, each repository with nothing to raise, and each one that could not be read. For a repository with nothing to raise, name the files read and the experiments run, so the owner can see how hard it was looked at. Give each private repository's CI minutes for the week, beside the figure in the previous week's summary, so a rise shows within a week. Then close the previous week's summary issue, if it is still open.
 
 ```sh
 gh api repos/thisnamespace/factory/issues -f title='Review: week of YYYY-MM-DD' -F body=@summary.md -f 'labels[]=review' --jq .html_url

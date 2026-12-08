@@ -89,6 +89,17 @@ test('FACTORY.md keeps its limits', () => {
   }
 });
 
+test('the CI minutes rules stay in FACTORY.md and REVIEW.md', () => {
+  const section = factory.slice(factory.indexOf('### CI minutes'), factory.indexOf('### Writing and privacy'));
+  for (const rule of ['Never push to find out whether CI passes.', 'and only once', '`[skip ci]`', 'unless the spec names it', 'give the CI minutes the run used']) {
+    assert.ok(section.includes(rule), `CI minutes rule missing: ${rule}`);
+  }
+  assert.ok(factory.includes('only the owner changes a budget'), 'step 10 must leave the budget to the owner');
+  assert.ok(factory.includes('Give the CI minutes too, as [CI minutes](#ci-minutes) says.'), 'the record must ask for CI minutes');
+  assert.ok(review.includes('8. CI minutes.'), 'REVIEW.md must measure CI minutes');
+  assert.ok(review.includes("Give each private repository's CI minutes for the week"), 'the summary must report CI minutes');
+});
+
 test('commits follow Conventional Commits, with one list of types', () => {
   const section = factory.slice(factory.indexOf('### Commits'), factory.indexOf('### When two rules pull against each other'));
   assert.ok(section.includes('https://www.conventionalcommits.org/en/v1.0.0/'));
