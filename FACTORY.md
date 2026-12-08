@@ -78,6 +78,23 @@ These apply to every change, whatever the spec asks for. Each repository's `AGEN
 - Make nothing slower or heavier unless the spec asks for it. Add no runtime dependency unless the spec names it.
 - Where the repository has a number for it, such as the size of the built script, report it before and after in the record.
 
+### CI minutes
+
+GitHub charges a private repository for each minute a job runs, rounded up to a whole minute for each job, once the account's free minutes for the month are used (GitHub's "About billing for GitHub Actions"). The owner caps that spend, and when the cap is reached GitHub starts no jobs in a private repository until the next month. siteloot is private. The public repositories pay nothing on standard runners, and the same habits keep their CI quick.
+
+- Run every check locally first. Step 7 comes before any push, so CI confirms a result the run already has.
+- Push once for a build, and once for each round of fixes. Never push to find out whether CI passes.
+- Re-run a job only when it did not start, or failed for a reason outside the change, and only once. A job that failed on the change needs a fix.
+- Never put `[skip ci]`, or anything else that stops a workflow, in a commit message.
+- Add no workflow, job, matrix entry or schedule, and no macOS, Windows or larger runner, unless the spec names it.
+- Under "Commands run" in the record, give the CI minutes the run used: each job's time rounded up to a whole minute, added up over every push.
+
+  ```sh
+  gh api "repos/OWNER/REPO/actions/runs?head_sha=SHA" --jq '.workflow_runs[].id'
+  gh api repos/OWNER/REPO/actions/runs/RUN/jobs \
+    --jq '[.jobs[] | select(.conclusion != "skipped") | ((.completed_at | fromdate) - (.started_at | fromdate)) / 60 | ceil] | add'
+  ```
+
 ### Writing and privacy
 
 - Prose for people goes through the humanise skill: British English, no em dashes, no claim you did not check.
@@ -320,6 +337,8 @@ Start a general-purpose agent in its place, pass it the model from the table, an
 
     A job that GitHub cancels with "The job was not acquired by Runner of type hosted" never ran, so there is nothing in the change to fix. macOS jobs often end this way. Hand over once every other check has passed, and list the job under "Not checked" in the record. Do the same for a job still queued after 30 minutes.
 
+    A job that ends within seconds with "The job was not started because recent account payments have failed or your spending limit needs to be increased" never ran either. The account's Actions budget is used up, and only the owner changes a budget. Do not re-run the job or push again. Swap `factory:in-progress` for `factory:blocked` and comment on the issue with the jobs that did not start and what CI still has to prove. The owner re-runs them, or asks a session to, once jobs can start.
+
 11. Hand it over. If CI passes, swap `factory:in-progress` for `factory:review`. If it still fails after three fixes, swap it for `factory:blocked` and comment on the issue with the failing job's name and what you tried.
 
 ## Rework
@@ -385,4 +404,4 @@ Every pull request description ends with this block, filled in. It is the run's 
 - Decisions: each `Agent-Decision` in the commits, or none
 ```
 
-List every command from step 7 with its result, and cover the four house rules as [In the record](#in-the-record) says. Write "Not checked: nothing" only when that is true. "Size and agents" names the size, each model used, whether there was a plan, how many agents built or checked at once, and how many times the change was checked. "Decisions" repeats each `Agent-Decision` trailer, so the owner reads the choices the run made before merging them.
+List every command from step 7 with its result, and cover the four house rules as [In the record](#in-the-record) says. Give the CI minutes too, as [CI minutes](#ci-minutes) says. Write "Not checked: nothing" only when that is true. "Size and agents" names the size, each model used, whether there was a plan, how many agents built or checked at once, and how many times the change was checked. "Decisions" repeats each `Agent-Decision` trailer, so the owner reads the choices the run made before merging them.
