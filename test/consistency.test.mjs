@@ -365,10 +365,14 @@ test('the review splits the repositories, reads code, and ranks code defects abo
   const review = read('REVIEW.md');
   const groups = review.slice(review.indexOf('## Splitting the work'), review.indexOf('## 1. Read'));
   const table = review.slice(review.indexOf('## Repositories'), review.indexOf('## Splitting the work'));
-  for (const repo of ['retro-ledger', 'retro-ledger-vscode', 'ScrollObserver', 'humanise', 'thisnamespace.com', 'factory', 'leapwell', 'siteloot', 'panelandpaint', 'umami-expo']) {
+  for (const repo of ['retro-ledger', 'retro-ledger-vscode', 'ScrollObserver', 'humanise', 'thisnamespace.com', 'factory', 'siteloot']) {
     assert.ok(groups.includes(repo), `${repo} is in no group`);
     assert.ok(table.includes(repo), `${repo} is grouped but not in the table`);
   }
+  // Client repositories and one outside thisnamespace sit on a private list, kept out of this
+  // public repository. The review must still be told where to find it and given its groups.
+  assert.ok(table.includes('claude/review-repos.md'), 'the table must say where the private list is');
+  assert.ok(groups.includes("the private list's group B") && groups.includes("the private list's group C"));
   assert.ok(groups.includes('is the only one that writes'));
   const look = review.slice(review.indexOf('## 2. Look'), review.indexOf('## 3. Raise'));
   for (const read of ['Input that reaches output', 'Programs started by name', 'Limits', 'Release and CI workflows', "The repository's own guards", 'Interfaces', 'What ships']) {
