@@ -39,19 +39,19 @@ Do every read below, including [Splitting the work](#splitting-the-work), write 
 | Repository | Findings become |
 | --- | --- |
 | retro-ledger, retro-ledger-vscode, thisnamespace.com, ScrollObserver, siteloot | specs labelled `factory:proposed` |
-| factory, panelandpaint, leapwell, humanise, and `nintyboy/umami-expo` | issues labelled `review` |
+| factory, humanise, and the repositories on the private list | issues labelled `review` |
 
-All are under `thisnamespace` except umami-expo, which is `nintyboy/umami-expo`. Use that owner in its commands in place of `thisnamespace`.
+The private list names two client repositories and one outside `thisnamespace`, with its owner. This repository is public, so they are not named here. The owner keeps the list in the claude.ai project the review runs in, as `claude/review-repos.md`. Read it there. Use the owner it gives in that repository's commands in place of `thisnamespace`. If the session can't read the list, review the rest and say so in the summary.
 
 If a repository cannot be cloned or read in the session, say so in the summary and go on with the rest.
 
 ## Splitting the work
 
-Ten repositories are too many to read well in one session. After [Before you start](#before-you-start) and step 1, start three agents at once, on the same model and effort as the review, each with this file as its instructions and one group of repositories:
+Nine or more repositories are too many to read well in one session. After [Before you start](#before-you-start) and step 1, start three agents at once, on the same model and effort as the review, each with this file as its instructions and one group of repositories:
 
 - Group A: retro-ledger, retro-ledger-vscode, ScrollObserver and humanise.
-- Group B: thisnamespace.com, factory and leapwell.
-- Group C: siteloot, panelandpaint and umami-expo.
+- Group B: thisnamespace.com, factory, and the private list's group B.
+- Group C: siteloot, and the private list's group C.
 
 Give each agent the open and not-planned issues from step 1 for its repositories. Each one does step 2 for its group and writes nothing: it returns, for each repository, up to two findings with their full title and body as step 3 describes them, then its "Also seen" items, the files it read, the experiments it ran, and what it could not check. Expect each group to take 15 to 20 minutes.
 
@@ -83,7 +83,7 @@ Run each repository's own checks where the session can: its test command, its bu
 5. The repository's own guards. Where code enforces a promise, such as a privacy test, the factory's change check or a trust rule, give it the input a careless or hostile change would. Use real specs, issues or pull requests from the repository as the model for that input.
 6. Interfaces. Check error and not-found states after the scripts have run, not only the served HTML, and check the code against what `AGENTS.md` promises about accessibility.
 7. What ships. Compare the published package or the live build with the default branch, and what the README claims with what the code does.
-8. CI minutes. siteloot, panelandpaint and leapwell are private, so GitHub charges for each minute their jobs run, as [CI minutes](FACTORY.md#ci-minutes) in FACTORY.md says. For each of them, add up the minutes its jobs used in the seven days before the review, each job rounded up to a whole minute, and name the three jobs that used the most. Then read each workflow for work done twice, such as a second job that installs and tests again, for a job that runs on an event that does not need it, such as browser tests on a push to `main`, and for a job with no `timeout-minutes`.
+8. CI minutes. siteloot and the two client repositories on the private list are private, so GitHub charges for each minute their jobs run, as [CI minutes](FACTORY.md#ci-minutes) in FACTORY.md says. For each of them, add up the minutes its jobs used in the seven days before the review, each job rounded up to a whole minute, and name the three jobs that used the most. Then read each workflow for work done twice, such as a second job that installs and tests again, for a job that runs on an event that does not need it, such as browser tests on a push to `main`, and for a job with no `timeout-minutes`.
 
    ```sh
    gh api "repos/thisnamespace/REPO/actions/runs?created=>=YYYY-MM-DD&per_page=100" --jq '.workflow_runs[].id'
