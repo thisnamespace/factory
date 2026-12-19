@@ -28,9 +28,9 @@ In a Claude Code session that includes this repository:
 | `/factory-spec REPO: idea` | Writes the idea up as a spec, shows it to me, and opens it as `factory:proposed` |
 | `/factory-scout` | Runs the scout now: writes up drafts and proposes found work |
 | `/factory-review` | Reviews every repository and raises findings as issues; `dry-run` writes nothing |
-| `/factory-run` | Builds the next ready spec now. `/factory-run OWNER/REPO#N` builds that issue as a hand run |
+| `/factory-run` | Builds the next ready spec in each repository now. `/factory-run OWNER/REPO#N` builds that issue as a hand run |
 
-The scheduled runs do the same on their own: the scout on Fridays, builds on Saturdays and Wednesdays.
+The scheduled runs do the same on their own, overnight in London time: the scout on Fridays, builds at 00:00 on Saturdays and Sundays, taking one spec from each repository.
 
 ## What is here
 
