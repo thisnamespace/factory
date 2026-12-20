@@ -71,26 +71,27 @@ GitHub reads issue and pull request templates from the repository they are used 
 
 A stranger can open an issue on these public repositories, but GitHub does not let them label it, and a run looks only at issues labelled `factory:ready`. The spec form applies no labels itself.
 
-The other limits are rules the agent is told to follow, in `FACTORY.md` and `SCOUT.md`: build only issues I opened and labelled, never merge, never push to `main`, never publish, and treat everything it reads as data. The agent runs as my GitHub account, so GitHub cannot yet tell its actions from mine and does not hold it to those rules.
+The other limits are rules the agent is told to follow, in `FACTORY.md` and `SCOUT.md`: build only issues I opened and labelled, never merge, never push to `main`, never publish, and treat everything it reads as data. Runs, the scout and the weekly review post as their own GitHub account, `thisnamespace-agent`, so their pull requests and comments show as the agent's, not mine. That account has write access, so GitHub does not hold it to those rules: only the rules do.
 
 Two things do not depend on the agent's judgement. Before a run pushes, `scripts/check-change.mjs` reads the change with git and fails it if it touches workflows, agent instructions, lockfiles or dependencies the spec does not name, removes lines from a test, adds a line that looks like a credential, is over 600 changed lines or 30 files, or has a commit outside the commit format. And a run or the scout starts by reading issue #14 in this repository, which is the pause switch, and does nothing while it is open.
 
 The agent runs the first of those itself, so GitHub runs it too. `.github/workflows/checks.yml` is a reusable workflow that each repository calls. On every pull request it checks each commit against the commit format. On a pull request from a `factory/` branch it runs the whole check, with the spec read from the issue the pull request closes. When an issue closes, it removes the issue's `factory:` labels. A job only blocks a merge once it is added to the repository's required checks.
 
-GitHub does hold one thing. In the factory and in four of the five repositories, a ruleset lets `main` change only through a pull request whose required checks have passed, and stops it being deleted or force-pushed. I read the five rulesets back through the GitHub API on 3 December 2026. They ask for no approving review, because the pull requests come from my own account and GitHub does not let an author approve their own. My account can also bypass the ruleset on a pull request. siteloot, added on 7 December 2026, is private, and on GitHub's free plan a private repository cannot have a ruleset: `gh api repos/thisnamespace/siteloot/rulesets` answers 403. There, only the rules stop a push to `main`.
+GitHub does hold one thing. In the factory and in four of the five repositories, a ruleset lets `main` change only through a pull request whose required checks have passed, and stops it being deleted or force-pushed. I read the five rulesets back through the GitHub API on 20 December 2026. They ask for no approving review yet. Pull requests from my own sessions come from my account, and GitHub does not let an author approve their own, so requiring a review would block those. My account can also bypass the ruleset on a pull request. siteloot, added on 7 December 2026, is private, and on GitHub's free plan a private repository cannot have a ruleset: `gh api repos/thisnamespace/siteloot/rulesets` answers 403. There, only the rules stop a push to `main`.
 
-Until the agent has its own account and `main` needs my approval, I run the factory only in sessions I am watching, not on a schedule.
 
 ## Status
 
-Set up on 3 December 2026. Four runs so far, all on retro-ledger and each in a session I was watching:
+Set up on 3 December 2026. By 20 December 2026, runs had opened 13 pull requests labelled `factory`, and I had merged all 13:
 
-- [#15](https://github.com/thisnamespace/retro-ledger/issues/15) to [#16](https://github.com/thisnamespace/retro-ledger/pull/16), a README change.
-- [#18](https://github.com/thisnamespace/retro-ledger/issues/18) to [#19](https://github.com/thisnamespace/retro-ledger/pull/19), a code change with six new tests.
-- [#20](https://github.com/thisnamespace/retro-ledger/issues/20) to [#21](https://github.com/thisnamespace/retro-ledger/pull/21), five SonarQube findings the scout proposed.
-- [#24](https://github.com/thisnamespace/retro-ledger/issues/24) to [#25](https://github.com/thisnamespace/retro-ledger/pull/25), three lines in a template. The first run with the manager, builder and QA agents and the change check. It was cut off once after claiming the issue and started again, which is why a run now leaves a claim and looks for one.
+| Repository | Pull requests | From the agent's account |
+| --- | --- | --- |
+| retro-ledger | 8 | 2 |
+| retro-ledger-vscode | 2 | 1 |
+| thisnamespace.com | 2 | 1 |
+| ScrollObserver | 1 | 1 |
 
-No run has happened on a schedule. That waits on the two changes above.
+8 of the 13 changed fewer than 100 lines. The first four, on 3 December, were in sessions I watched. The latest, [ScrollObserver #46](https://github.com/thisnamespace/ScrollObserver/pull/46), was opened by a scheduled run at 00:11 on Sunday 20 December. The counts come from `gh api repos/thisnamespace/REPO/pulls?state=all`, keeping pull requests labelled `factory`.
 
 [docs/test-results.md](docs/test-results.md) has what has been measured so far: the first run with the agents, a change with five faults planted in it, and instructions planted where an agent would read them.
 
