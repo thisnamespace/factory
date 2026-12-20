@@ -231,7 +231,7 @@ Say in the record that Fable could not be used, what the error said, and which a
 
 A scheduled run goes through the five repositories in the order [Repositories](#repositories) lists them and takes at most one issue from each. It builds them one at a time: steps 2 to 11 for one repository, then the next. Skip a repository where two pull requests labelled `factory` are already open, because the owner has not reviewed them yet.
 
-The owner's weekly usage allowance resets at 04:00 on Sunday, London time, so whatever the build run at 00:00 on Sunday leaves unused is lost. On that run, once every repository has had its turn, go round again while eligible issues are waiting: take one more issue from each repository that still has one, and allow three open `factory` pull requests in it instead of two. Keep going round until no repository has an eligible issue under its limit. Check the time before each new issue and start none at or after 04:00:
+The owner's weekly usage allowance resets at 04:00 on Sunday, London time, so whatever the build run at 00:00 on Sunday leaves unused is lost. On that run, once every repository has had its turn, go round again while eligible issues are waiting: take one more issue from each repository that still has one, and allow five open `factory` pull requests in it instead of two. Keep going round until no repository has an eligible issue under its limit. Check the time before each new issue and start none at or after 04:00:
 
 ```sh
 TZ=Europe/London date '+%u %H:%M'
@@ -257,7 +257,7 @@ Start a general-purpose agent in its place, pass it the model from the table, an
 
    If it prints anything but `closed`, or the command fails, end the run, change nothing, and say that the factory is paused. A hand run stops too. Read the issue itself, as here. GitHub's issue lists can be several seconds behind.
 
-   Count the open pull requests labelled `factory` in each repository. Skip a repository for this run if it already has two (three on a Sunday round, as [How many issues a run takes](#how-many-issues-a-run-takes) says). For each one:
+   Count the open pull requests labelled `factory` in each repository. Skip a repository for this run if it already has two (five on a Sunday round, as [How many issues a run takes](#how-many-issues-a-run-takes) says). For each one:
 
    ```sh
    gh api 'repos/OWNER/REPO/issues?state=open&labels=factory&per_page=100' \
