@@ -287,7 +287,7 @@ Start a general-purpose agent in its place, pass it the model from the table, an
 
    ```sh
    gh api repos/OWNER/REPO/issues/N/comments \
-     --jq '[.[] | select(.user.login == "thisnamespace" and (.body | startswith("Claimed by a factory run."))) | {created_at, body}] | last'
+     --jq '[.[] | select((.user.login == "thisnamespace" or .user.login == "thisnamespace-agent") and (.body | startswith("Claimed by a factory run."))) | {created_at, body}] | last'
    gh api repos/OWNER/REPO/issues/N/timeline --paginate \
      --jq '[.[] | select(.event == "labeled" and .label.name == "factory:in-progress") | .created_at] | last'
    ```
@@ -387,7 +387,7 @@ Two rounds of rework are allowed. Count how many times `factory:rework` has been
 
 A session can stop part of the way through a run and start again with no memory of what it did. The labels and the claim on GitHub are then the only record, and the clone may hold work nobody checked.
 
-1. Check the issue as [Trust](#trust) says: the owner opened it, and the owner added `factory:ready` or `factory:rework` at some point in its timeline.
+1. Check the issue as [Trust](#trust) says: the owner or the agent opened it, and the owner added `factory:ready` or `factory:rework` at some point in its timeline.
 2. Comment on the issue that the run was taken over, with this session's link, in the same form as a claim: `Claimed by a factory run. Session: SESSION. Taken over from a run that was cut off.`
 3. Look for the earlier run's branch on GitHub:
 

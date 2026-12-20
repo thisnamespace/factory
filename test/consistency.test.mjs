@@ -297,10 +297,13 @@ test('a run leaves a claim, and looks for a cut-off run before it picks an issue
   const step3 = factory.slice(factory.indexOf('3. Claim it.'), factory.indexOf('4. Check the spec.'));
   assert.ok(step3.includes("-f body='Claimed by a factory run. Session: SESSION'"));
   assert.ok(step2.includes('startswith("Claimed by a factory run.")'));
+  // Runs post as the agent, so a claim from either account counts.
+  assert.ok(step2.includes('(.user.login == "thisnamespace" or .user.login == "thisnamespace-agent")'));
   const takeover = factory.slice(factory.indexOf('## Taking over a run that was cut off'), factory.indexOf('## Asking a question'));
   assert.ok(takeover.includes('Work that was never checked is not kept.'));
   assert.ok(takeover.includes('hand it to `factory-qa` as in step 7'));
   assert.ok(takeover.includes('as [Trust](#trust) says'));
+  assert.ok(takeover.includes('the owner or the agent opened it'), 'takeover must accept the issues Trust accepts');
 });
 
 test('when Fable cannot be used, the run switches to Opus at high effort and says so', () => {
