@@ -33,7 +33,7 @@ body:
     id: reads-writes-sends
     attributes:
       label: Reads, writes and sends
-      description: What the change touches on disk and on the network.
+      description: What the change touches on disk and on the network. Name every file the change modifies here; the change check allows a protected or test file only when this field names it.
     validations:
       required: true
   - type: textarea
