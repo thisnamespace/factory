@@ -214,7 +214,7 @@ git worktree add ../wt-partK -b factory/N-short-name-partK
 
 Start one `factory-builder` per worktree at once, each with its part of the plan. When they report, merge each part's branch into the run's branch, run the checks on the whole, and give the whole to `factory-qa`. Remove the worktrees and the part branches, and push only the run's branch. If two parts turn out to touch the same file, or a merge conflicts, stop and give the whole spec to one builder.
 
-Never split a small or medium spec: one builder finishes before the parts could be put back together. Never build two issues at the same time. Never run in parallel anything that pushes or talks to GitHub.
+Never split a small or medium spec: one builder finishes before the parts could be put back together. Never build two issues from the same repository at the same time. Issues from different repositories are built side by side, as [How many issues a run takes](#how-many-issues-a-run-takes) says. Only the manager pushes or talks to GitHub, one command at a time.
 
 ### When Fable cannot be used
 
@@ -229,9 +229,18 @@ Say in the record that Fable could not be used, what the error said, and which a
 
 ### How many issues a run takes
 
-A scheduled run goes through the five repositories in the order [Repositories](#repositories) lists them and takes at most one issue from each. It builds them one at a time: steps 2 to 11 for one repository, then the next. Skip a repository where two pull requests labelled `factory` are already open, because the owner has not reviewed them yet.
+A scheduled run takes at most one issue from each of the five repositories and builds them at the same time. Skip a repository where two pull requests labelled `factory` are already open, because the owner has not reviewed them yet.
 
-The owner's weekly usage allowance resets at 04:00 on Sunday, London time, so whatever the build run at 00:00 on Sunday leaves unused is lost. On that run, once every repository has had its turn, go round again while eligible issues are waiting: take one more issue from each repository that still has one, and allow five open `factory` pull requests in it instead of two. Keep going round until no repository has an eligible issue under its limit. Check the time before each new issue and start none at or after 04:00:
+The repositories share nothing, so their builds cannot get in each other's way. The run goes like this:
+
+1. Do steps 2 to 5 for each repository in turn, in the order [Repositories](#repositories) lists them: pick, claim, check the spec and clone. Each issue gets its own clone in its own folder, such as `../work/REPO`, so no two builds share files.
+2. Size each spec, then start the agents for every repository at once, as step 6 says: the planner first for a large spec, then the builder. Start them in the background and do not wait for one repository before starting the next.
+3. As each builder reports, start `factory-qa` for that repository, and send it back to a builder if it fails, as [Handing over](#handing-over) says. Each repository moves on when its own agents finish.
+4. Do steps 8 to 11 for each repository as its change passes, one repository at a time, since only the manager pushes, opens pull requests and changes labels. Wait for CI on all the open pull requests together, checking each once a minute.
+
+At most five builders, planners or checkers run at once, plus the extra `factory-qa` agents [Working in parallel](#working-in-parallel) allows for a large spec. A question, a block or a failure in one repository does not stop the others.
+
+The owner's weekly usage allowance resets at 04:00 on Sunday, London time, so whatever the build run at 00:00 on Sunday leaves unused is lost. On that run, once every repository's issue from the first round has a pull request or has stopped, go round again while eligible issues are waiting: take one more issue from each repository that still has one, build them side by side in the same way, and allow five open `factory` pull requests in it instead of two. Keep going round until no repository has an eligible issue under its limit. Check the time before each new round and before claiming each issue, and start none at or after 04:00:
 
 ```sh
 TZ=Europe/London date '+%u %H:%M'
@@ -239,7 +248,7 @@ TZ=Europe/London date '+%u %H:%M'
 
 The first number is the day of the week, and 7 is Sunday. Only a run that starts on a Sunday before 04:00 goes round again.
 
-On any run, if a request fails because a usage, spend or rate limit is reached, and [When Fable cannot be used](#when-fable-cannot-be-used) does not cover it, start no new issue. Finish the one in hand if you can. If the session cannot carry on, a later run takes the claimed issue over.
+On any run, if a request fails because a usage, spend or rate limit is reached, and [When Fable cannot be used](#when-fable-cannot-be-used) does not cover it, start no new issue and no new agent for an issue that has not started building. Finish the ones in hand if you can. If the session cannot carry on, a later run takes the claimed issues over.
 
 A hand run takes only the issue the owner named, and one issue when none is named.
 
@@ -357,7 +366,7 @@ Start a general-purpose agent in its place, pass it the model from the table, an
 
 11. Hand it over. If CI passes, swap `factory:in-progress` for `factory:review`. If it still fails after three fixes, swap it for `factory:blocked` and comment on the issue with the failing job's name and what you tried.
 
-12. Go back to step 2 for the next repository, as [How many issues a run takes](#how-many-issues-a-run-takes) says. Work in a fresh clone for each one. When every repository has had its turn, end with one report that covers each issue taken.
+12. When every repository's issue has a pull request or has stopped, end with one report that covers each issue taken. [How many issues a run takes](#how-many-issues-a-run-takes) says how steps 2 to 11 run for several repositories at once.
 
 ## Rework
 
@@ -395,7 +404,7 @@ When the spec is unclear, ask one question as a comment on the issue, ending wit
 
 ## Limits
 
-- At most one issue and one pull request per repository per run, except for the Sunday rounds in [How many issues a run takes](#how-many-issues-a-run-takes). One issue at a time.
+- At most one issue and one pull request per repository per run, except for the Sunday rounds in [How many issues a run takes](#how-many-issues-a-run-takes). One issue at a time in each repository.
 - Do nothing while the factory is paused.
 - Never merge, push to `main`, create a release or tag, or publish a package.
 - Never push a change that fails `scripts/check-change.mjs`. Do not edit the script, copy it, or change its limits to get a pass.
