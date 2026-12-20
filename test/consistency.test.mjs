@@ -95,6 +95,7 @@ test('a run takes one issue per repository, with more only before the Sunday res
   assert.ok(section.includes('takes at most one issue from each'));
   assert.ok(section.includes('two pull requests labelled `factory`'));
   assert.ok(section.includes('start none at or after 04:00'));
+  assert.ok(section.includes('allow five open `factory` pull requests'));
   assert.ok(section.includes('start no new issue'));
 });
 
