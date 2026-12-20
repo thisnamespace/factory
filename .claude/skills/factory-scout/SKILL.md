@@ -1,6 +1,6 @@
 ---
 name: factory-scout
-description: Run the factory scout now, following SCOUT.md, or a dry run that writes nothing. It writes up the owner's factory:draft issues as specs and proposes up to three pieces of work a week, always labelled factory:proposed. Use when the owner asks to run the scout, look for factory work, or write up drafts.
+description: Run the factory scout now, following SCOUT.md, or a dry run that writes nothing. It writes up the owner's factory:draft issues as specs proposes a Score spec for each due Retro Ledger review, and up to three other pieces of work a week, always labelled factory:proposed. Use when the owner asks to run the scout, look for factory work, or write up drafts.
 argument-hint: "[dry-run]"
 ---
 
