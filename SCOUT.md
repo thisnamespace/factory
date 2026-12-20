@@ -5,7 +5,7 @@ The scout writes specs. It never builds anything. It runs on Fridays so the owne
 It does two jobs, in this order:
 
 1. Write up the owner's drafts as full specs.
-2. Find up to three pieces of work a week and propose them as specs.
+2. Propose a Score spec for each repository with a Retro Ledger review due, then find up to three other pieces of work a week and propose them as specs.
 
 Every spec it writes ends up labelled `factory:proposed`. Never add `factory:ready`: that label is how the owner says yes, and a scout that set it would be approving its own work.
 
@@ -73,19 +73,24 @@ Where a draft needs a design choice before it can be specified, the scout may st
 
 ## 2. Find work
 
-Propose at most three new specs in a week, across all five repositories. Count the scout's proposals from the last seven days first; if there are already three, stop.
+Propose at most three new specs in a week, across all five repositories. A week starts on Monday at 00:00 London time. A rolling seven days would reach back to the previous Friday's run, whose proposals are opened a few minutes after it starts, so a weekly scout would count them and propose nothing every other week.
+
+Score specs for due Retro Ledger reviews are outside the limit. Propose them even when the week's three are used: a rule scored late is a measurement missed.
+
+Count this week's other proposals first; if there are already three, do item 1 below and stop:
 
 ```sh
-since=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+monday=$(TZ=Europe/London date -d "$(( $(TZ=Europe/London date +%u) - 1 )) days ago" +%F)
+since=$(date -u -d "TZ=\"Europe/London\" $monday 00:00" +%Y-%m-%dT%H:%M:%SZ)
 gh api "repos/OWNER/REPO/issues?state=all&since=$since&per_page=100" \
-  --jq "[.[] | select(.pull_request | not) | select(.created_at >= \"$since\" and ((.body // \"\") | contains(\"Found by the scout:\")))] | length"
+  --jq "[.[] | select(.pull_request | not) | select(.created_at >= \"$since\" and ((.body // \"\") | contains(\"Found by the scout:\")) and (.title | startswith(\"Spec: Score\") | not))] | length"
 ```
 
-This counts by the line every proposal ends with, not by label, so a proposal the owner has since promoted to `factory:ready` or closed still counts.
+This counts by the line every proposal ends with, not by label, so a proposal the owner has since promoted to `factory:ready` or closed still counts. It leaves out Score specs by their title.
 
-Look in this order, and stop at the limit:
+Look in this order. Always do item 1; stop items 2 to 4 at the limit:
 
-1. Retro Ledger reviews that are due. In each repository with a `.retro/ledger.json`, run `node RETRO_LEDGER/skills/retro-ledger/scripts/ledger.mjs status` from the repository's root, where `RETRO_LEDGER` is a clone of `thisnamespace/retro-ledger`, and look for entries with `due: true`. Propose one Score spec per repository: run `check`, record each verdict and its `why` line in the ledger, and open the pull request. Merging it counts as the owner's agreement to keep or delete each rule.
+1. Retro Ledger reviews that are due, outside the limit. In each repository with a `.retro/ledger.json`, run `node RETRO_LEDGER/skills/retro-ledger/scripts/ledger.mjs status` from the repository's root, where `RETRO_LEDGER` is a clone of `thisnamespace/retro-ledger`, and look for entries with `due: true`. Propose one Score spec per repository, titled `Spec: Score the Retro Ledger entries that are due`, unless that repository already has one open: run `check`, record each verdict and its `why` line in the ledger, and open the pull request. Merging it counts as the owner's agreement to keep or delete each rule.
 2. CI failing on `main`. Read the latest check runs on `main`. Only a `completed` job with the conclusion `failure` counts. Skip jobs still `queued` or `in_progress`, and jobs GitHub cancelled because no runner picked them up.
 3. SonarQube Cloud findings. The `SonarCloud Code Analysis` check run on `main` reports the quality gate and the count of new issues, but not what they are, and a Claude cloud session cannot reach sonarcloud.io. When the count is above zero or the gate failed, start the repository's Sonar export workflow, which only reads from SonarQube Cloud, and read the findings from its job log. Each one is printed as `SONAR_ISSUE` followed by a JSON object. The log also shows the workflow's own script, which mentions `SONAR_ISSUE` too, so match the JSON, not the word.
 

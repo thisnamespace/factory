@@ -9,7 +9,7 @@ The point is to test, in public, whether a leader who writes good briefs and rev
 1. A spec starts in one of three ways:
    - I write it myself from the spec form.
    - I write the idea in a line, as an issue labelled `factory:draft` or with `/factory-spec` in a Claude session, and an agent writes it up.
-   - The scout, a weekly run, finds work such as a due Retro Ledger review or a failing check, and proposes a spec. At most three a week.
+   - The scout, a weekly run, proposes a spec to score every Retro Ledger review that is due, and finds other work such as a failing check. At most three a week, counted from Monday; the Score specs don't count towards them.
 
    Anything an agent writes is labelled `factory:proposed`. Nothing is built until I read it and add `factory:ready`.
 2. A run picks up a ready spec. A manager on Fable (Opus at high effort when Fable's spend limit is reached) sizes it and hands it to a builder on a model that fits: Haiku for text, Sonnet for ordinary code, Opus for anything large or risky, with a plan written on Fable first. A separate agent that did not see the work being done checks it. Then the manager opens a pull request labelled `factory`.
