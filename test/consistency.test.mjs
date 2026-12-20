@@ -89,6 +89,15 @@ test('FACTORY.md keeps its limits', () => {
   }
 });
 
+test('a run takes one issue per repository, with more only before the Sunday reset', () => {
+  const section = factory.slice(factory.indexOf('### How many issues a run takes'), factory.indexOf('### If the session cannot start a named agent'));
+  assert.ok(section.length > 0, 'no How many issues a run takes section');
+  assert.ok(section.includes('takes at most one issue from each'));
+  assert.ok(section.includes('two pull requests labelled `factory`'));
+  assert.ok(section.includes('start none at or after 04:00'));
+  assert.ok(section.includes('start no new issue'));
+});
+
 test('the CI minutes rules stay in FACTORY.md and REVIEW.md', () => {
   const section = factory.slice(factory.indexOf('### CI minutes'), factory.indexOf('### Writing and privacy'));
   for (const rule of ['Never push to find out whether CI passes.', 'and only once', '`[skip ci]`', 'unless the spec names it', 'give the CI minutes the run used']) {
@@ -239,7 +248,7 @@ test('parallel work is for large specs only, in two ways, with a way back', () =
   assert.ok(section.includes('git worktree add'));
   assert.ok(section.includes('stop and give the whole spec to one builder'));
   assert.ok(section.includes('Never split a small or medium spec'));
-  assert.ok(section.includes('Never take two issues in one run'));
+  assert.ok(section.includes('Never build two issues at the same time'));
   assert.ok(agent('factory-planner').text.includes('If you are not sure, say it does not split.'));
 });
 

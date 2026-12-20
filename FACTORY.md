@@ -1,6 +1,6 @@
 # Factory run
 
-These are the steps a scheduled run follows. Each run starts in a fresh session with no memory of earlier runs, so everything it needs is here. A run takes one issue and ends with a pull request, a question, or nothing to do.
+These are the steps a scheduled run follows. Each run starts in a fresh session with no memory of earlier runs, so everything it needs is here. A run takes at most one issue from each repository, as [How many issues a run takes](#how-many-issues-a-run-takes) says, and each issue ends with a pull request, a question, or nothing to do.
 
 Use the REST API for GitHub (`gh api ...`). GraphQL is not available in Claude cloud sessions, so `gh pr list`, `gh pr create` and `gh issue list` fail there.
 
@@ -214,7 +214,7 @@ git worktree add ../wt-partK -b factory/N-short-name-partK
 
 Start one `factory-builder` per worktree at once, each with its part of the plan. When they report, merge each part's branch into the run's branch, run the checks on the whole, and give the whole to `factory-qa`. Remove the worktrees and the part branches, and push only the run's branch. If two parts turn out to touch the same file, or a merge conflicts, stop and give the whole spec to one builder.
 
-Never split a small or medium spec: one builder finishes before the parts could be put back together. Never take two issues in one run. Never run in parallel anything that pushes or talks to GitHub.
+Never split a small or medium spec: one builder finishes before the parts could be put back together. Never build two issues at the same time. Never run in parallel anything that pushes or talks to GitHub.
 
 ### When Fable cannot be used
 
@@ -226,6 +226,22 @@ Fable has a monthly spend limit. Once it is reached, every request to Fable fail
 - Nothing else changes: the same steps, the same sizes, the same checks.
 
 Say in the record that Fable could not be used, what the error said, and which agents ran on Opus in its place. A scheduled task whose own model is Fable cannot switch itself, because its first request fails. Until the limit resets, the owner sets such a task to Opus on its page.
+
+### How many issues a run takes
+
+A scheduled run goes through the five repositories in the order [Repositories](#repositories) lists them and takes at most one issue from each. It builds them one at a time: steps 2 to 11 for one repository, then the next. Skip a repository where two pull requests labelled `factory` are already open, because the owner has not reviewed them yet.
+
+The owner's weekly usage allowance resets at 04:00 on Sunday, London time, so whatever the build run at 00:00 on Sunday leaves unused is lost. On that run, once every repository has had its turn, go round again while eligible issues are waiting: take one more issue from each repository that still has one, and allow three open `factory` pull requests in it instead of two. Keep going round until no repository has an eligible issue under its limit. Check the time before each new issue and start none at or after 04:00:
+
+```sh
+TZ=Europe/London date '+%u %H:%M'
+```
+
+The first number is the day of the week, and 7 is Sunday. Only a run that starts on a Sunday before 04:00 goes round again.
+
+On any run, if a request fails because a usage, spend or rate limit is reached, and [When Fable cannot be used](#when-fable-cannot-be-used) does not cover it, start no new issue. Finish the one in hand if you can. If the session cannot carry on, a later run takes the claimed issue over.
+
+A hand run takes only the issue the owner named, and one issue when none is named.
 
 ### If the session cannot start a named agent
 
@@ -241,14 +257,14 @@ Start a general-purpose agent in its place, pass it the model from the table, an
 
    If it prints anything but `closed`, or the command fails, end the run, change nothing, and say that the factory is paused. A hand run stops too. Read the issue itself, as here. GitHub's issue lists can be several seconds behind.
 
-   Stop if two pull requests labelled `factory` are already open across the five repositories. For each one:
+   Count the open pull requests labelled `factory` in each repository. Skip a repository for this run if it already has two (three on a Sunday round, as [How many issues a run takes](#how-many-issues-a-run-takes) says). For each one:
 
    ```sh
    gh api 'repos/OWNER/REPO/issues?state=open&labels=factory&per_page=100' \
      --jq '[.[] | select(.pull_request)] | length'
    ```
 
-2. Pick the issue. First look for a run that was cut off. That is an open issue labelled `factory:in-progress` with no open pull request from a branch that starts `factory/N-`, where N is the issue's number:
+2. Pick the issue. Work in one repository at a time. First look for a run that was cut off. That is an open issue labelled `factory:in-progress` with no open pull request from a branch that starts `factory/N-`, where N is the issue's number:
 
    ```sh
    gh api 'repos/OWNER/REPO/issues?state=open&labels=factory:in-progress&per_page=100' \
@@ -265,10 +281,10 @@ Start a general-purpose agent in its place, pass it the model from the table, an
      --jq '[.[] | select(.event == "labeled" and .label.name == "factory:in-progress") | .created_at] | last'
    ```
 
-   - If the claim names this session, or the label is more than two hours old, the run that made it is gone. Take the issue over, as [Taking over a run that was cut off](#taking-over-a-run-that-was-cut-off) says. It is this run's one issue.
+   - If the claim names this session, or the label is more than two hours old, the run that made it is gone. Take the issue over, as [Taking over a run that was cut off](#taking-over-a-run-that-was-cut-off) says. It is this repository's issue for this run.
    - Otherwise another run may still be building it. Leave it alone and carry on.
 
-   If nothing was cut off, take the oldest eligible `factory:rework` issue across the five repositories. If there is none, take the oldest eligible `factory:ready` issue. If there is neither, end the run and say so.
+   If nothing was cut off, take the oldest eligible `factory:rework` issue in the repository. If there is none, take the oldest eligible `factory:ready` issue. If there is neither, move on to the next repository. If no repository has one, end the run and say so.
 
    ```sh
    gh api 'repos/OWNER/REPO/issues?state=open&labels=factory:ready&sort=created&direction=asc&per_page=100' \
@@ -341,6 +357,8 @@ Start a general-purpose agent in its place, pass it the model from the table, an
 
 11. Hand it over. If CI passes, swap `factory:in-progress` for `factory:review`. If it still fails after three fixes, swap it for `factory:blocked` and comment on the issue with the failing job's name and what you tried.
 
+12. Go back to step 2 for the next repository, as [How many issues a run takes](#how-many-issues-a-run-takes) says. Work in a fresh clone for each one. When every repository has had its turn, end with one report that covers each issue taken.
+
 ## Rework
 
 A rework issue has an open pull request from an earlier run. Read the owner's reviews and review comments on it, and only the owner's:
@@ -377,7 +395,7 @@ When the spec is unclear, ask one question as a comment on the issue, ending wit
 
 ## Limits
 
-- One issue and at most one pull request per run.
+- At most one issue and one pull request per repository per run, except for the Sunday rounds in [How many issues a run takes](#how-many-issues-a-run-takes). One issue at a time.
 - Do nothing while the factory is paused.
 - Never merge, push to `main`, create a release or tag, or publish a package.
 - Never push a change that fails `scripts/check-change.mjs`. Do not edit the script, copy it, or change its limits to get a pass.
