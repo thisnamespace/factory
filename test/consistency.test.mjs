@@ -362,6 +362,16 @@ test('an issue the agent opened counts only once the owner has labelled it', () 
   assert.ok(checks.includes('grep -cx "$OWNER"'), 'CI must check the owner added the label');
 });
 
+test('a spec edited after the owner approved it does not count, in FACTORY.md and in CI', () => {
+  const trust = factory.slice(factory.indexOf('## Trust'), factory.indexOf('## Labels'));
+  assert.ok(trust.includes('it is not approved until the owner adds the label again'));
+  assert.ok(trust.includes("a run never edits a spec's text after the owner's label"));
+  const checks = read('.github/workflows/checks.yml');
+  assert.ok(checks.includes('lastEditedAt editor { login }'), 'CI must read who last edited the issue');
+  assert.ok(checks.includes('[ "$editor" != "$OWNER" ]'), 'CI must accept the owner\'s own edits');
+  assert.ok(factory.includes("including that nobody but the owner edited it after the owner's label"));
+});
+
 test('everything that needs the owner mentions them when it is created', () => {
   const telling = factory.slice(factory.indexOf('### Telling the owner'), factory.indexOf('### Commits'));
   for (const line of ['`@thisnamespace ready for review.`', '`@thisnamespace this needs you.`', '`@thisnamespace proposed for review.`']) {
