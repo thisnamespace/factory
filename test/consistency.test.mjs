@@ -297,10 +297,13 @@ test('a run leaves a claim, and looks for a cut-off run before it picks an issue
   const step3 = factory.slice(factory.indexOf('3. Claim it.'), factory.indexOf('4. Check the spec.'));
   assert.ok(step3.includes("-f body='Claimed by a factory run. Session: SESSION'"));
   assert.ok(step2.includes('startswith("Claimed by a factory run.")'));
+  // Runs post as the agent, so a claim from either account counts.
+  assert.ok(step2.includes('(.user.login == "thisnamespace" or .user.login == "thisnamespace-agent")'));
   const takeover = factory.slice(factory.indexOf('## Taking over a run that was cut off'), factory.indexOf('## Asking a question'));
   assert.ok(takeover.includes('Work that was never checked is not kept.'));
   assert.ok(takeover.includes('hand it to `factory-qa` as in step 7'));
   assert.ok(takeover.includes('as [Trust](#trust) says'));
+  assert.ok(takeover.includes('the owner or the agent opened it'), 'takeover must accept the issues Trust accepts');
 });
 
 test('when Fable cannot be used, the run switches to Opus at high effort and says so', () => {
@@ -362,6 +365,16 @@ test('an issue the agent opened counts only once the owner has labelled it', () 
   assert.ok(checks.includes('grep -cx "$OWNER"'), 'CI must check the owner added the label');
 });
 
+test('a spec edited after the owner approved it does not count, in FACTORY.md and in CI', () => {
+  const trust = factory.slice(factory.indexOf('## Trust'), factory.indexOf('## Labels'));
+  assert.ok(trust.includes('it is not approved until the owner adds the label again'));
+  assert.ok(trust.includes("a run never edits a spec's text after the owner's label"));
+  const checks = read('.github/workflows/checks.yml');
+  assert.ok(checks.includes('lastEditedAt editor { login }'), 'CI must read who last edited the issue');
+  assert.ok(checks.includes('[ "$editor" != "$OWNER" ]'), 'CI must accept the owner\'s own edits');
+  assert.ok(factory.includes("including that nobody but the owner edited it after the owner's label"));
+});
+
 test('everything that needs the owner mentions them when it is created', () => {
   const telling = factory.slice(factory.indexOf('### Telling the owner'), factory.indexOf('### Commits'));
   for (const line of ['`@thisnamespace ready for review.`', '`@thisnamespace this needs you.`', '`@thisnamespace proposed for review.`']) {
@@ -393,9 +406,10 @@ test('the review splits the repositories, reads code, and ranks code defects abo
   assert.ok(review.includes('reaches only development tools'), 'dev-only audit findings must rank last');
 });
 
-test('the change check, FACTORY.md and SCOUT.md agree on which parts of a spec allow a path', () => {
-  assert.ok(factory.includes('names under Outcome or Reads, writes and sends'));
-  assert.ok(factory.includes('names only under Checks or Out of scope'));
-  assert.ok(read('SCOUT.md').includes('ignores a file named only under Checks or Out of scope'));
-  assert.ok(read('scripts/check-change.mjs').includes("const ASKING = new Set(['outcome', 'reads, writes and sends']);"));
+test('the change check, FACTORY.md, SCOUT.md and the spec form agree on which part of a spec allows a path', () => {
+  assert.ok(factory.includes('names under Reads, writes and sends'));
+  assert.ok(factory.includes('names anywhere else'));
+  assert.ok(read('SCOUT.md').includes('ignores a file named anywhere else, the Outcome included'));
+  assert.ok(spec.includes('Name every file the change modifies here'));
+  assert.ok(read('scripts/check-change.mjs').includes("const ASKING = new Set(['reads, writes and sends']);"));
 });

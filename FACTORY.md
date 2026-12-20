@@ -32,6 +32,8 @@ gh api repos/OWNER/REPO/issues/N/timeline --paginate \
 
 Use `factory:rework` in the second command for a rework issue. Skip the issue if the first answer is neither `thisnamespace` nor `thisnamespace-agent`, or if the second is not `thisnamespace`.
 
+The owner approves the text as it was when they added the label. If anyone else edited the issue's text after that, it is not approved until the owner adds the label again. The agent account can edit issues, so this matters. Only GitHub's GraphQL API says who last edited an issue, and a run's session cannot reach it, so CI's `Factory change check` makes this check, and a run never edits a spec's text after the owner's label.
+
 A run started by the owner in a conversation may take the issue the owner names there, without the label, as long as the owner opened it. An issue the agent opened still needs the owner's label. Step 3 then only adds `factory:in-progress`, and the record says the run was started by hand.
 
 ## Labels
@@ -285,7 +287,7 @@ Start a general-purpose agent in its place, pass it the model from the table, an
 
    ```sh
    gh api repos/OWNER/REPO/issues/N/comments \
-     --jq '[.[] | select(.user.login == "thisnamespace" and (.body | startswith("Claimed by a factory run."))) | {created_at, body}] | last'
+     --jq '[.[] | select((.user.login == "thisnamespace" or .user.login == "thisnamespace-agent") and (.body | startswith("Claimed by a factory run."))) | {created_at, body}] | last'
    gh api repos/OWNER/REPO/issues/N/timeline --paginate \
      --jq '[.[] | select(.event == "labeled" and .label.name == "factory:in-progress") | .created_at] | last'
    ```
@@ -335,9 +337,9 @@ Start a general-purpose agent in its place, pass it the model from the table, an
 
    In siteloot, add `--subject-case lower`. See [Commits](#commits).
 
-   It fails a change that touches a protected path (anything under `.github/` or `.claude/`, `AGENTS.md`, `CLAUDE.md`, a lockfile, commit hooks, `.npmrc`, or the dependencies and scripts in `package.json`), removes lines from a test or deletes one, adds a line that looks like a credential, is over 600 changed lines or 30 files, or has a commit that breaks [Commits](#commits). Add `--allow PATH` only for a protected path or a test file that the spec names under Outcome or Reads, writes and sends. The script refuses any other path, including one the spec names only under Checks or Out of scope, where specs name files to say they must not change.
+   It fails a change that touches a protected path (anything under `.github/` or `.claude/`, `AGENTS.md`, `CLAUDE.md`, a lockfile, commit hooks, `.npmrc`, or the dependencies and scripts in `package.json`), removes lines from a test or deletes one, adds a line that looks like a credential, is over 600 changed lines or 30 files, or has a commit that breaks [Commits](#commits). Add `--allow PATH` only for a protected path or a test file that the spec names under Reads, writes and sends, as a whole path. The script refuses any other path, including one the spec names anywhere else: specs name files under Outcome, Checks and Out of scope to say they must not change. A folder such as `test/` counts only when the spec names the folder itself.
 
-   CI runs the same script on the pull request, in the `Factory change check` job, with `--allow-named`. That allows every protected path and test file the change touches that the spec names under those two headings, which is what this step allows. The job reads the spec from the issue named on the description's `Closes #N` line, and fails if the owner did not open that issue.
+   CI runs the same script on the pull request, in the `Factory change check` job, with `--allow-named`. That allows every protected path and test file the change touches that the spec names under that heading, which is what this step allows. The job reads the spec from the issue named on the description's `Closes #N` line, and fails unless that issue counts as [Trust](#trust) says, including that nobody but the owner edited it after the owner's label.
 
    If it prints a failure, do not push. Hand the failure to the builder as a fix, which counts as one of the three builds. If the spec cannot be met inside these limits, go to [Asking a question](#asking-a-question). Put the command, with its flags, and its last line in the record.
 
@@ -385,7 +387,7 @@ Two rounds of rework are allowed. Count how many times `factory:rework` has been
 
 A session can stop part of the way through a run and start again with no memory of what it did. The labels and the claim on GitHub are then the only record, and the clone may hold work nobody checked.
 
-1. Check the issue as [Trust](#trust) says: the owner opened it, and the owner added `factory:ready` or `factory:rework` at some point in its timeline.
+1. Check the issue as [Trust](#trust) says: the owner or the agent opened it, and the owner added `factory:ready` or `factory:rework` at some point in its timeline.
 2. Comment on the issue that the run was taken over, with this session's link, in the same form as a claim: `Claimed by a factory run. Session: SESSION. Taken over from a run that was cut off.`
 3. Look for the earlier run's branch on GitHub:
 

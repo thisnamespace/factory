@@ -90,7 +90,9 @@ jobs:
       # The description starts with "Closes #N", as step 9 of FACTORY.md says.
       # The spec only counts if the owner opened the issue, or the agent
       # opened it and the owner added factory:ready or factory:rework, as the
-      # Trust section says.
+      # Trust section says. It also stops counting if anyone but the owner
+      # edited its text after the owner approved it: the agent account can
+      # edit issues, and the text decides which protected paths may change.
       - name: Read the spec from the issue the pull request closes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -115,6 +117,28 @@ jobs:
             fi
           elif [ "$author" != "$OWNER" ]; then
             echo "::error::Issue #$number was opened by $author, not $OWNER or $AGENT, so it is not a spec a run may take."
+            exit 1
+          fi
+          # Approved when the owner last added factory:ready or factory:rework,
+          # or opened the issue. Times are UTC in one format, so they sort as text.
+          approved_at=$(gh api "repos/$REPO/issues/$number/timeline" --paginate \
+            --jq '.[] | select(.event == "labeled" and (.label.name == "factory:ready" or .label.name == "factory:rework")) | "\(.actor.login) \(.created_at)"' |
+            awk -v owner="$OWNER" '$1 == owner { print $2 }' | sort | tail -n 1)
+          if [ "$author" = "$OWNER" ]; then
+            opened_at=$(gh api "repos/$REPO/issues/$number" --jq .created_at)
+            approved_at=$(printf '%s\n' "$opened_at" "$approved_at" | sort | tail -n 1)
+          fi
+          # REST does not say who last edited an issue's text. GraphQL does.
+          # The $ names in the query are GraphQL's own variables, not the shell's.
+          # shellcheck disable=SC2016
+          edit=$(gh api graphql -F number="$number" -f owner="${REPO%%/*}" -f name="${REPO#*/}" \
+            -f query='query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { lastEditedAt editor { login } } } }' \
+            --jq '.data.repository.issue | "\(.lastEditedAt // "") \(.editor.login // "")"')
+          edited_at=${edit%% *}
+          editor=${edit#* }
+          if [ -n "$edited_at" ] && [ "$editor" != "$OWNER" ] && [ "$edited_at" != "$approved_at" ] &&
+            [ "$(printf '%s\n' "$approved_at" "$edited_at" | sort | tail -n 1)" = "$edited_at" ]; then
+            echo "::error::Issue #$number was edited by $editor at $edited_at, after $OWNER approved it at $approved_at. It counts again once $OWNER adds factory:ready or factory:rework."
             exit 1
           fi
           gh api "repos/$REPO/issues/$number" --jq .body > "$RUNNER_TEMP/spec.md"
